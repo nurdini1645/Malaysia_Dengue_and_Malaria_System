@@ -16,6 +16,7 @@ defaults = {
     "lang": "EN",
     "theme": "light",
     "show_rash_img": False,
+    "show_info_hub": True,
     # Step 1
     "age": 25,
     "gender": None,
@@ -24,6 +25,7 @@ defaults = {
     "district": None,
     "area_type": None,
     "ever_dengue": None,
+    "ever_malaria": None,
     "household_exp": None,
     "stagnant_water": None,
     "forest_travel": None,
@@ -65,7 +67,7 @@ for k, v in defaults.items():
 lang = st.session_state.lang
 is_dark = st.session_state.theme == "dark"
 
-# ==================== DYNAMIC THEME CSS (MODERN FONT & CRISP CONTRAST) ====================
+# ==================== DYNAMIC THEME CSS (CLEAN HEALTH HUB STYLE) ====================
 if is_dark:
     bg_color = "#0b1120"
     card_bg = "#1e293b"
@@ -75,21 +77,23 @@ if is_dark:
     info_bg = "#172554"
     warn_bg = "#431407"
     help_bg = "#1e293b"
-    btn_bg = "#0d9488"
-    btn_hover = "#0f766e"
-    header_grad = "linear-gradient(135deg, #0f766e 0%, #0369a1 100%)"
+    btn_bg = "#1d4ed8"
+    btn_hover = "#1e40af"
+    header_grad = "linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%)"
+    pill_bg = "#1e293b"
 else:
-    bg_color = "#f1f5f9"
+    bg_color = "#f0f6fc"
     card_bg = "#ffffff"
     text_color = "#0f172a"
     muted_text = "#475569"
-    border_color = "#e2e8f0"
+    border_color = "#dbeafe"
     info_bg = "#eff6ff"
     warn_bg = "#fff7ed"
     help_bg = "#ffffff"
-    btn_bg = "#0f766e"
-    btn_hover = "#115e59"
+    btn_bg = "#1d4ed8"
+    btn_hover = "#1e40af"
     header_grad = "linear-gradient(135deg, #0284c7 0%, #0d9488 100%)"
+    pill_bg = "#ffffff"
 
 st.markdown(
     f"""
@@ -110,9 +114,9 @@ html, body, .stApp, [class*="css"] {{
 .hospital-header {{
     background: {header_grad};
     padding: 26px 28px;
-    border-radius: 16px;
-    margin-bottom: 18px;
-    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.28);
+    border-radius: 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.25);
 }}
 .hospital-header h1, .hospital-header h1 span {{
     color: #ffffff !important;
@@ -127,15 +131,40 @@ html, body, .stApp, [class*="css"] {{
     font-size: 15px !important;
     font-weight: 400 !important;
 }}
+/* Encouraging Banner */
+.praise-banner {{
+    background: linear-gradient(90deg, #ecfdf5 0%, #eff6ff 100%);
+    border: 1px solid #a7f3d0;
+    border-left: 6px solid #059669;
+    padding: 13px 18px;
+    border-radius: 14px;
+    margin: 0 0 16px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #064e3b !important;
+}}
+/* Pill Nav / Hub Title */
+.hub-pill {{
+    background-color: {pill_bg};
+    border: 1px solid {border_color};
+    border-radius: 999px;
+    padding: 10px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1d4ed8 !important;
+}}
 /* Cards */
 .step-card {{
     background-color: {card_bg};
     padding: 18px 22px;
-    border-radius: 12px;
-    margin-bottom: 18px;
+    border-radius: 16px;
+    margin-bottom: 16px;
     border: 1px solid {border_color};
-    border-left: 6px solid #0d9488;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    border-left: 6px solid #1d4ed8;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }}
 .step-card h3 {{
     color: {text_color} !important;
@@ -153,7 +182,7 @@ html, body, .stApp, [class*="css"] {{
     border: 1px solid rgba(2, 132, 199, 0.2);
     border-left: 5px solid #0284c7;
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: 12px;
     margin: 10px 0 16px 0;
     font-size: 13.5px;
     color: {text_color} !important;
@@ -171,10 +200,10 @@ html, body, .stApp, [class*="css"] {{
 .metric-card {{
     background-color: {card_bg};
     border: 1px solid {border_color};
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 16px;
     text-align: center;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     margin-bottom: 12px;
 }}
 .metric-title {{
@@ -192,7 +221,7 @@ html, body, .stApp, [class*="css"] {{
     background-color: {card_bg};
     border: 1px solid {border_color};
     border-left: 5px solid #0d9488;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 14px 18px;
     margin-bottom: 10px;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
@@ -202,7 +231,7 @@ html, body, .stApp, [class*="css"] {{
     border: 1px solid #fecaca;
     border-left: 7px solid #dc2626;
     padding: 18px;
-    border-radius: 14px;
+    border-radius: 16px;
     margin-bottom: 12px;
     height: 100%;
 }}
@@ -212,7 +241,7 @@ html, body, .stApp, [class*="css"] {{
     border: 1px solid #fed7aa;
     border-left: 7px solid #ea580c;
     padding: 18px;
-    border-radius: 14px;
+    border-radius: 16px;
     margin-bottom: 12px;
     height: 100%;
 }}
@@ -222,7 +251,7 @@ html, body, .stApp, [class*="css"] {{
     border: 1px solid #fef08a;
     border-left: 7px solid #ca8a04;
     padding: 18px;
-    border-radius: 14px;
+    border-radius: 16px;
     margin-bottom: 12px;
     height: 100%;
 }}
@@ -232,7 +261,7 @@ html, body, .stApp, [class*="css"] {{
     border: 1px solid #a7f3d0;
     border-left: 7px solid #059669;
     padding: 18px;
-    border-radius: 14px;
+    border-radius: 16px;
     margin-bottom: 12px;
     height: 100%;
 }}
@@ -240,7 +269,7 @@ html, body, .stApp, [class*="css"] {{
 .help-box {{
     background-color: {help_bg};
     border: 2px solid #dc2626;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 18px 22px;
     margin-top: 16px;
     margin-bottom: 16px;
@@ -264,11 +293,11 @@ html, body, .stApp, [class*="css"] {{
     color: #ffffff !important;
     font-size: 14.5px !important;
     font-weight: 600 !important;
-    border-radius: 10px !important;
+    border-radius: 999px !important;
     min-height: 44px !important;
     width: 100% !important;
     border: none !important;
-    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25) !important;
+    box-shadow: 0 4px 10px rgba(29, 78, 216, 0.22) !important;
     transition: all 0.2s ease !important;
 }}
 .stButton > button p, .stButton > button span, .stButton > button div {{
@@ -284,8 +313,8 @@ html, body, .stApp, [class*="css"] {{
     gap: 8px;
     font-weight: 600;
     font-size: 14px;
-    padding: 6px 12px;
-    border-radius: 10px;
+    padding: 6px 14px;
+    border-radius: 999px;
     background-color: {card_bg};
     border: 1px solid {border_color};
 }}
@@ -303,6 +332,19 @@ html, body, .stApp, [class*="css"] {{
 
 MY_FLAG = "https://flagcdn.com/w40/my.png"
 GB_FLAG = "https://flagcdn.com/w40/gb.png"
+
+# ==================== SMART IMAGE FINDER (.jpg / .jpeg / .png) ====================
+def find_image(filename: str):
+    base_name, ext = os.path.splitext(filename)
+    exts = [ext, ".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"]
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    dirs = [os.getcwd(), script_dir, os.path.join(script_dir, "images")]
+    for d in dirs:
+        for e in exts:
+            candidate = os.path.join(d, base_name + e)
+            if os.path.isfile(candidate):
+                return candidate
+    return None
 
 # ==================== COMPREHENSIVE MALAYSIA LOCATIONS ====================
 MALAYSIA_LOCATIONS = {
@@ -513,7 +555,10 @@ TEXT = {
     "EN": {
         "title": "🏥 Dengue & Malaria Health Checker",
         "subtitle": "Quick & friendly self-check to spot dengue and malaria early and know when to see a doctor.",
-        "notice_top": "ℹ️ <b>Quick Tip:</b> Takes about 2 minutes. Answer every section carefully so both your Dengue and Malaria checks are accurate.",
+        "praise": "🌟 Good job taking care of your health! Checking your symptoms early with our system is an important first step in prevention.",
+        "hub_title": "📚 HEALTH INFORMATION HUB — Know Dengue & Malaria",
+        "hub_toggle_hide": "Hide Health Information Guides",
+        "hub_toggle_show": "Show Health Information Guides",
         "step_label": "Step {step} of 4",
         "err_missing": "⚠️ Please complete these fields before continuing: {fields}",
         "switch_lang_btn": "Tukar ke Bahasa Melayu",
@@ -538,6 +583,7 @@ TEXT = {
             "Rural (Village)",
         ],
         "ever_dengue": "Have you had dengue before?",
+        "ever_malaria": "Have you had malaria before?",
         "household_exp": "Anyone at home or next door had dengue in the last 14 days?",
         "stagnant_water": "Any stagnant water near your home (flower pots, drains, containers)?",
         "forest_travel": "Visited or stayed in a forested / rural interior area in the last 30 days?",
@@ -600,8 +646,8 @@ TEXT = {
         "run_eval": "🩺 Check My Health Result",
         # Step 4
         "step4_title": "📋 Your Dengue & Malaria Health Results",
-        "triage_label": "What to do next",
         "warning_header": "⚠️ Warning Signs Found:",
+        "prevent_title": "🛡️ Prevention Posters for Moderate Risk",
         "clinic_title": "🏥 Nearest Hospitals & Clinics ({location})",
         "clinic_sub": "Recommended facilities near your selected area. Inform triage: \"Suspected Dengue / Malaria\".",
         "maps_btn": "🗺️ Search Nearby Dengue & Malaria Clinics on Google Maps",
@@ -610,14 +656,17 @@ TEXT = {
         "summary_header": "📌 Blood Test Snapshot",
         "col_item": "Health Check Item",
         "col_status": "Your Status",
-        "rules_expander": "🔬 View All Clinical Rules Matched ({count} of 108 total rules fired)",
+        "rules_expander": "🔬 View All Clinical Rules Matched ({count} of 110 total rules fired)",
         "start_over": "🔄 Check Another Person / Start Over",
         "disclaimer": "⚕️ Medical Note: This tool provides educational guidance only and does not replace a doctor's examination or blood test.",
     },
     "MS": {
         "title": "🏥 Pemeriksa Kesihatan Denggi & Malaria",
         "subtitle": "Semakan mudah & mesra untuk kenal pasti denggi dan malaria awal serta tahu bila perlu ke doktor.",
-        "notice_top": "ℹ️ <b>Tip Ringkas:</b> Mengambil masa ~2 minit. Sila jawab setiap bahagian dengan lengkap untuk keputusan Denggi & Malaria yang tepat.",
+        "praise": "🌟 Syabas kerana menjaga kesihatan anda! Menyemak gejala awal menggunakan sistem kami adalah langkah pencegahan pertama yang sangat penting.",
+        "hub_title": "📚 HAB INFO KESIHATAN — Kenali Denggi & Malaria",
+        "hub_toggle_hide": "Sembunyikan Info Kesihatan",
+        "hub_toggle_show": "Lihat Info Kesihatan",
         "step_label": "Langkah {step} daripada 4",
         "err_missing": "⚠️ Sila lengkapkan ruangan ini sebelum teruskan: {fields}",
         "switch_lang_btn": "Switch to English",
@@ -642,6 +691,7 @@ TEXT = {
             "Luar Bandar (Kampung)",
         ],
         "ever_dengue": "Pernahkah anda menghidap denggi sebelum ini?",
+        "ever_malaria": "Pernahkah anda menghidap malaria sebelum ini?",
         "household_exp": "Ada ahli rumah atau jiran kena denggi dalam 14 hari lepas?",
         "stagnant_water": "Ada air bertakung dekat rumah (pasu, longkang, bekas terbiar)?",
         "forest_travel": "Ada melawat atau bermalam di kawasan hutan / pedalaman dalam 30 hari lepas?",
@@ -704,8 +754,8 @@ TEXT = {
         "run_eval": "🩺 Semak Keputusan Kesihatan Saya",
         # Step 4
         "step4_title": "📋 Keputusan Saringan Denggi & Malaria Anda",
-        "triage_label": "Langkah seterusnya",
         "warning_header": "⚠️ Tanda Amaran Dikesan:",
+        "prevent_title": "🛡️ Poster Pencegahan (Risiko Sederhana)",
         "clinic_title": "🏥 Hospital & Klinik Terdekat ({location})",
         "clinic_sub": "Kemudahan disyorkan berhampiran kawasan anda. Maklumkan jururawat saringan: \"Disyaki Denggi / Malaria\".",
         "maps_btn": "🗺️ Cari Klinik Denggi & Malaria Terdekat di Google Maps",
@@ -714,25 +764,13 @@ TEXT = {
         "summary_header": "📌 Ringkasan Ujian Darah Anda",
         "col_item": "Perkara Diperiksa",
         "col_status": "Status Anda",
-        "rules_expander": "🔬 Lihat Semua Peraturan Klinikal Sepadan ({count} daripada 108 peraturan aktif)",
+        "rules_expander": "🔬 Lihat Semua Peraturan Klinikal Sepadan ({count} daripada 110 peraturan aktif)",
         "start_over": "🔄 Semak Individu Lain / Mula Semula",
         "disclaimer": "⚕️ Nota Perubatan: Alat ini memberi panduan pendidikan sahaja dan tidak menggantikan pemeriksaan doktor atau ujian darah.",
     },
 }
 
 t = TEXT[lang]
-
-# ==================== HELPER TO FIND LOCAL RASH IMAGE ====================
-def get_rash_image_path():
-    candidates = [
-        "dengue_rash_pic.png",
-        os.path.join(os.path.dirname(__file__), "dengue_rash_pic.png") if "__file__" in globals() else "dengue_rash_pic.png",
-        r"C:\Users\user\Documents\Dengue_Disease_prediction_ML_SUST-main\dengue_rash_pic.png",
-    ]
-    for p in candidates:
-        if os.path.exists(p):
-            return p
-    return None
 
 # ==================== CLASSIFICATION HELPERS ====================
 def classify_age_group(age: int, lang: str) -> str:
@@ -785,14 +823,15 @@ def classify_platelet(platelet: int, lang: str) -> str:
     else:
         return "Normal (>150,000)"
 
-# ==================== 108-RULE DENGUE & MALARIA EVALUATION ENGINE ====================
+# ==================== 110-RULE DENGUE & MALARIA EVALUATION ENGINE ====================
 def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     fired_rules = []
     notes = []
 
     age = data["age"]
-    area_type = data["area_type"]  # 0=Urban, 1=Semi-urban, 2=Rural
+    area_type = data["area_type"]
     ever_dengue = data["ever_dengue"]
+    ever_malaria = data["ever_malaria"]
     household_exp = data["household_dengue_exposure_14d"]
     stagnant_water = data["stagnant_water"]
     forest_travel = data["forest_travel"]
@@ -830,7 +869,7 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     platelet = data["platelet_count"]
     wbc = data["wbc_count"]
     hct_idx = data["haematocrit_hct_idx"]
-    malaria_rdt_idx = data["malaria_rdt_idx"]  # 0=Unknown, 1=Neg, 2=Pos
+    malaria_rdt_idx = data["malaria_rdt_idx"]
 
     # --- GROUP 1: AGE & VULNERABILITY (H1 - H6) ---
     high_risk_age = age < 1 or age > 60
@@ -853,7 +892,7 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     if age < 1 and fever_bool:
         fired_rules.append("H6: Infant (<1 yr) with active fever -> Escalate to pediatric review.")
 
-    # --- GROUP 2: HISTORY, EXPOSURE & ENVIRONMENT (H7 - H24) ---
+    # --- GROUP 2: HISTORY, EXPOSURE & ENVIRONMENT (H7 - H26, H109 - H110) ---
     if ever_dengue == "Yes":
         fired_rules.append("H7: Previous dengue = Yes -> Secondary dengue risk (higher severity).")
         notes.append(
@@ -865,6 +904,16 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
         fired_rules.append("H8: Previous dengue = Not Sure -> Unconfirmed history risk factor.")
     else:
         fired_rules.append("H9: Previous dengue = No -> No prior dengue recorded.")
+
+    if ever_malaria == "Yes":
+        fired_rules.append("H109 [Malaria]: Previous malaria = Yes -> Possible relapse or re-infection risk.")
+        notes.append(
+            "Because you had malaria before, mention your past history to the doctor (possible relapse or re-infection)."
+            if lang == "EN"
+            else "Oleh kerana anda pernah menghidap malaria sebelum ini, maklumkan sejarah tersebut kepada doktor."
+        )
+    elif ever_malaria == "Unknown":
+        fired_rules.append("H110 [Malaria]: Previous malaria = Not Sure -> Unconfirmed malaria history.")
 
     if household_exp == "Yes":
         fired_rules.append("H10: Household dengue exposure (14d) = Yes -> Recent close contact.")
@@ -893,11 +942,11 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     if area_type == 2 and fever_bool:
         fired_rules.append("H21: Rural area + fever -> Screen for both dengue and malaria.")
     if forest_travel == "Yes":
-        fired_rules.append("H22: Forest/interior travel (30d) = Yes -> Elevated malaria exposure risk (incl. P. knowlesi).")
+        fired_rules.append("H22 [Malaria]: Forest/interior travel (30d) = Yes -> Elevated malaria exposure risk.")
     elif forest_travel == "Unknown":
-        fired_rules.append("H23: Forest/interior travel (30d) = Not Sure -> Uncertain malaria travel exposure.")
+        fired_rules.append("H23 [Malaria]: Forest/interior travel (30d) = Not Sure -> Uncertain malaria travel exposure.")
     else:
-        fired_rules.append("H24: Forest/interior travel (30d) = No -> Low travel malaria risk.")
+        fired_rules.append("H24 [Malaria]: Forest/interior travel (30d) = No -> Low travel malaria risk.")
 
     # --- GROUP 3: FEVER & TEMPERATURE PHASES (H25 - H38) ---
     if not fever_bool:
@@ -925,13 +974,13 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
             fired_rules.append("H34: Critical phase (Day 4+) + fatigue -> Watch closely for leakage.")
 
     if cyclic_fever:
-        fired_rules.append("H35: Cyclic fever pattern = Yes -> Classic malaria periodic fever clue.")
+        fired_rules.append("H35 [Malaria]: Cyclic fever pattern = Yes -> Classic malaria periodic fever clue.")
     if not fever_bool and early_chills:
         fired_rules.append("H36: No fever yet + chills -> Early fever may be developing.")
     if fever_bool and early_chills:
         fired_rules.append("H37: Fever + chills -> Acute infectious syndrome (dengue or malaria).")
     if fever_bool and early_sweating:
-        fired_rules.append("H38: Fever + excessive sweating -> Strong malaria clue.")
+        fired_rules.append("H38 [Malaria]: Fever + excessive sweating -> Strong malaria clue.")
 
     # --- GROUP 4: PAIN & MUSCULOSKELETAL (H39 - H50) ---
     if not data["headache_bool"]:
@@ -996,7 +1045,7 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     if not fever_bool and not headache_bool:
         fired_rules.append("H65: No fever & no headache recorded.")
 
-    # --- GROUP 6: MALARIA SYMPTOM COMBINATIONS (CSV-ALIGNED: H66 - H80) ---
+    # --- GROUP 6: MALARIA SYMPTOM COMBINATIONS (H66 - H80) ---
     if fever_bool and early_chills and early_sweating:
         fired_rules.append("H66 [Malaria]: Fever + chills + sweating -> Classic malaria paroxysm triad.")
     if fever_bool and headache_bool and early_chills:
@@ -1146,7 +1195,7 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     malaria_score = sum([
         fever_bool, headache_bool, early_chills, early_sweating,
         early_fatigue, early_nausea, vomiting_bool, muscle_bool, early_diarrhea,
-        cyclic_fever, forest_travel == "Yes",
+        cyclic_fever, forest_travel == "Yes", ever_malaria == "Yes",
     ])
     confirmed_or_severe_malaria = malaria_severe or (has_labs and malaria_rdt_idx == 2)
 
@@ -1170,6 +1219,8 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
         fired_rules.append("H108 [Malaria Triage]: GREEN -> Low risk.")
 
     is_high_risk = (dengue_color in ("triage-red", "triage-orange")) or (malaria_color in ("triage-red", "triage-orange"))
+    is_moderate_dengue = dengue_color == "triage-yellow"
+    is_moderate_malaria = malaria_color == "triage-yellow"
 
     return {
         "dengue": {"dx": dengue_dx, "triage": dengue_triage, "advice": dengue_advice, "color": dengue_color},
@@ -1178,6 +1229,8 @@ def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
         "notes": notes,
         "fired_rules": fired_rules,
         "is_high_risk": is_high_risk,
+        "is_moderate_dengue": is_moderate_dengue,
+        "is_moderate_malaria": is_moderate_malaria,
     }
 
 
@@ -1192,30 +1245,67 @@ with bar1:
         unsafe_allow_html=True,
     )
 with bar2:
-    if lang == "EN":
-        if st.button(f"{t['switch_lang_btn']}"):
-            st.session_state.lang = "MS"
-            st.rerun()
-    else:
-        if st.button(f"{t['switch_lang_btn']}"):
-            st.session_state.lang = "EN"
-            st.rerun()
+    if st.button(f"{t['switch_lang_btn']}"):
+        st.session_state.lang = "MS" if lang == "EN" else "EN"
+        st.rerun()
 with bar3:
-    if is_dark:
-        if st.button(t["light_btn"]):
-            st.session_state.theme = "light"
-            st.rerun()
-    else:
-        if st.button(t["dark_btn"]):
-            st.session_state.theme = "dark"
-            st.rerun()
+    if st.button(t["light_btn"] if is_dark else t["dark_btn"]):
+        st.session_state.theme = "light" if is_dark else "dark"
+        st.rerun()
 
-# Header
+# Header + Encouraging Opening Banner
 st.markdown(
     f'<div class="hospital-header"><h1 style="color:#ffffff !important;">{t["title"]}</h1><p style="color:#ffffff !important;">{t["subtitle"]}</p></div>',
     unsafe_allow_html=True,
 )
-st.markdown(f'<div class="notice-box">{t["notice_top"]}</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="praise-banner">{t["praise"]}</div>', unsafe_allow_html=True)
+
+# ==================== HEALTH INFORMATION HUB (BALANCED 2x2 DROPDOWNS) ====================
+if st.session_state.step == 1:
+    st.markdown(f'<div class="hub-pill">{t["hub_title"]}</div>', unsafe_allow_html=True)
+    if st.button(t["hub_toggle_hide"] if st.session_state.show_info_hub else t["hub_toggle_show"], key="toggle_hub_btn"):
+        st.session_state.show_info_hub = not st.session_state.show_info_hub
+        st.rerun()
+
+    if st.session_state.show_info_hub:
+        # Row 1: Quick Visual Guides (2 equal dropdowns side-by-side)
+        g_left, g_right = st.columns(2)
+        with g_left:
+            with st.expander("🦟 Dengue vs. Malaria Comparison", expanded=False):
+                poster_main = find_image("dengue_malaria_symptoms_poster.jpg")
+                if poster_main:
+                    st.image(poster_main, caption="Side-by-Side Comparison", width="stretch")
+                else:
+                    st.warning("Missing image: `dengue_malaria_symptoms_poster.jpg`")
+                img_bite = find_image("mosquito_bite_difference.jpg")
+                if img_bite:
+                    st.image(img_bite, caption="Anopheles vs. Aedes Biting Patterns", width="stretch")
+                else:
+                    st.warning("Missing image: `mosquito_bite_difference.jpg`")
+        with g_right:
+            with st.expander("📖 A Tale of Two Mosquitoes", expanded=False):
+                img_tale = find_image("a_tale_of_two_mosquito.jpg")
+                if img_tale:
+                    st.image(img_tale, width="stretch")
+                else:
+                    st.warning("Missing image: `a_tale_of_two_mosquito.jpg`")
+
+        # Row 2: Detailed Symptom Posters (Dengue & Malaria side-by-side in separate dropdowns)
+        s_left, s_right = st.columns(2)
+        with s_left:
+            with st.expander("🔴 Dengue Symptoms Poster", expanded=False):
+                img_dsym = find_image("dengue_symptoms.jpg")
+                if img_dsym:
+                    st.image(img_dsym, caption="Symptoms of Dengue Fever", width="stretch")
+                else:
+                    st.warning("Missing image: `dengue_symptoms.jpg`")
+        with s_right:
+            with st.expander("🔵 Malaria Symptoms Poster", expanded=False):
+                img_msym = find_image("malaria_symptoms.jpg")
+                if img_msym:
+                    st.image(img_msym, caption="Symptoms of Malaria", width="stretch")
+                else:
+                    st.warning("Missing image: `malaria_symptoms.jpg`")
 
 progress_val = min(st.session_state.step, 4) / 4.0
 st.progress(progress_val)
@@ -1268,6 +1358,7 @@ if st.session_state.step == 1:
 
     st.markdown("---")
     ever_dengue = st.radio(t["ever_dengue"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.ever_dengue, horizontal=True)
+    ever_malaria = st.radio(t["ever_malaria"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.ever_malaria, horizontal=True)
     household_exp = st.radio(t["household_exp"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.household_exp, horizontal=True)
     stagnant_water = st.radio(t["stagnant_water"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.stagnant_water, horizontal=True)
     forest_travel = st.radio(t["forest_travel"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.forest_travel, horizontal=True)
@@ -1279,6 +1370,7 @@ if st.session_state.step == 1:
     st.session_state.district = selected_district if selected_district != t["select_district_ph"] else None
     st.session_state.area_type = area_type
     st.session_state.ever_dengue = ever_dengue
+    st.session_state.ever_malaria = ever_malaria
     st.session_state.household_exp = household_exp
     st.session_state.stagnant_water = stagnant_water
     st.session_state.forest_travel = forest_travel
@@ -1298,6 +1390,8 @@ if st.session_state.step == 1:
             missing.append(t["area_type"])
         if ever_dengue is None:
             missing.append(t["ever_dengue"])
+        if ever_malaria is None:
+            missing.append(t["ever_malaria"])
         if household_exp is None:
             missing.append(t["household_exp"])
         if stagnant_water is None:
@@ -1428,11 +1522,11 @@ elif st.session_state.step == 3:
         st.rerun()
 
     if st.session_state.show_rash_img:
-        rash_path = get_rash_image_path()
+        rash_path = find_image("dengue_rash_pic.png")
         if rash_path:
             st.image(rash_path, caption=t["rash_caption"], width=420)
         else:
-            st.warning("Could not find `dengue_rash_pic.png`. Place it in the same folder as `app.py` and push to GitHub.")
+            st.warning("Missing image: `dengue_rash_pic.png`. Place it in the same folder as `app.py`.")
 
     st.markdown("---")
     st.markdown(f"#### {t['lab_header']}")
@@ -1522,6 +1616,7 @@ elif st.session_state.step == 4:
         "age": st.session_state.age,
         "area_type": st.session_state.area_type,
         "ever_dengue": ynu_map[st.session_state.ever_dengue],
+        "ever_malaria": ynu_map[st.session_state.ever_malaria],
         "household_dengue_exposure_14d": ynu_map[st.session_state.household_exp],
         "stagnant_water": ynu_map[st.session_state.stagnant_water],
         "forest_travel": ynu_map[st.session_state.forest_travel],
@@ -1608,6 +1703,28 @@ elif st.session_state.step == 4:
             unsafe_allow_html=True,
         )
 
+    # Auto-Show Warning Poster (ORANGE / RED)
+    if result["is_high_risk"]:
+        warn_img = find_image("dengue_warning.jpg")
+        if warn_img:
+            st.markdown("#### 🚨 Emergency Warning Signs Guide")
+            st.image(warn_img, width="stretch")
+
+    # Auto-Show Prevention Posters (YELLOW / Moderate Risk)
+    if result["is_moderate_dengue"] or result["is_moderate_malaria"]:
+        st.markdown(f"#### {t['prevent_title']}")
+        p1, p2 = st.columns(2)
+        if result["is_moderate_dengue"]:
+            dp_img = find_image("dengue_preventation.jpg")
+            if dp_img:
+                with p1:
+                    st.image(dp_img, caption="How to Prevent Dengue", width="stretch")
+        if result["is_moderate_malaria"]:
+            mp_img = find_image("malaria_preventation.jpg")
+            if mp_img:
+                with p2:
+                    st.image(mp_img, caption="How to Prevent Malaria", width="stretch")
+
     # Nearby Hospitals & Clinics
     loc_str = f"{st.session_state.district}, {st.session_state.city}, {st.session_state.state}"
     st.markdown(f"#### {t['clinic_title'].format(location=loc_str)}")
@@ -1628,7 +1745,7 @@ elif st.session_state.step == 4:
         )
 
     maps_query = urllib.parse.quote(f"Klinik Kesihatan Hospital dengue malaria {loc_str}")
-    st.link_button(t["maps_btn"], f"https://www.google.com/maps/search/?api=1&query={maps_query}", use_container_width=True)
+    st.link_button(t["maps_btn"], f"https://www.google.com/maps/search/?api=1&query={maps_query}", width="stretch")
 
     if result["is_high_risk"]:
         st.markdown(
@@ -1645,7 +1762,7 @@ elif st.session_state.step == 4:
             {t["col_item"]: "🦠 Malaria Test (BFMP/RDT)", t["col_status"]: t["malaria_rdt_opts"][payload["malaria_rdt_idx"]]},
         ]
         st.markdown(f"#### {t['summary_header']}")
-        st.dataframe(pd.DataFrame(lab_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(lab_rows), width="stretch", hide_index=True)
 
     # Show ALL matched rules with H count
     with st.expander(t["rules_expander"].format(count=len(result["fired_rules"]))):
