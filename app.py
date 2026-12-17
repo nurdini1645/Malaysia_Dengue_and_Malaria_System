@@ -109,7 +109,7 @@ html, body, .stApp, [class*="css"] {{
     margin-bottom: 18px;
     box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.28);
 }}
-.hospital-header h1 {{
+.hospital-header h1, .hospital-header h1 span {{
     color: #ffffff !important;
     margin: 0 !important;
     font-size: 28px !important;
@@ -976,7 +976,7 @@ with bar3:
 
 # Header
 st.markdown(
-    f'<div class="hospital-header"><h1>{t["title"]}</h1><p>{t["subtitle"]}</p></div>',
+    f'<div class="hospital-header"><h1 style="color:#ffffff !important;">{t["title"]}</h1><p style="color:#ffffff !important;">{t["subtitle"]}</p></div>',
     unsafe_allow_html=True,
 )
 st.markdown(f'<div class="notice-box">{t["notice_top"]}</div>', unsafe_allow_html=True)
