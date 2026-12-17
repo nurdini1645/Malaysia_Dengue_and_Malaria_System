@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import urllib.parse
+import os
 
 # Page configuration
 st.set_page_config(
@@ -14,19 +15,20 @@ defaults = {
     "step": 1,
     "lang": "EN",
     "theme": "light",
+    "show_rash_img": False,
     # Step 1
     "age": 25,
     "gender": None,
-    "state": "-- Select State --",
-    "city": "-- Select City --",
-    "district": "-- Select District --",
+    "state": None,
+    "city": None,
+    "district": None,
     "area_type": None,
     "ever_dengue": None,
     "household_exp": None,
     "stagnant_water": None,
     # Step 2
     "fever_bool": False,
-    "fever_days": 0,
+    "fever_days": 1,
     "max_temperature_c": 37.0,
     "headache_bool": False,
     "headache_severity": 0,
@@ -58,269 +60,368 @@ for k, v in defaults.items():
 lang = st.session_state.lang
 is_dark = st.session_state.theme == "dark"
 
-# ==================== DYNAMIC THEME CSS ====================
+# ==================== DYNAMIC THEME CSS (MODERN FONT & CRISP CONTRAST) ====================
 if is_dark:
-    bg_color = "#0f172a"
+    bg_color = "#0b1120"
     card_bg = "#1e293b"
-    text_color = "#f1f5f9"
+    text_color = "#f8fafc"
     muted_text = "#cbd5e1"
     border_color = "#334155"
-    accent_bg = "#134e4a"
-    info_bg = "#1e3a5f"
-    warn_bg = "#451a03"
+    info_bg = "#172554"
+    warn_bg = "#431407"
     help_bg = "#1e293b"
     btn_bg = "#0d9488"
     btn_hover = "#0f766e"
+    header_grad = "linear-gradient(135deg, #0f766e 0%, #0369a1 100%)"
 else:
-    bg_color = "#f4f8fb"
+    bg_color = "#f1f5f9"
     card_bg = "#ffffff"
     text_color = "#0f172a"
     muted_text = "#475569"
     border_color = "#e2e8f0"
-    accent_bg = "#e6f4f1"
     info_bg = "#eff6ff"
     warn_bg = "#fff7ed"
     help_bg = "#ffffff"
-    btn_bg = "#006680"
-    btn_hover = "#004c60"
+    btn_bg = "#0f766e"
+    btn_hover = "#115e59"
+    header_grad = "linear-gradient(135deg, #0284c7 0%, #0d9488 100%)"
 
 st.markdown(
     f"""
-    <style>
-    .stApp {{
-        background-color: {bg_color};
-        color: {text_color};
-    }}
-    .stApp p, .stApp label, .stApp span, .stApp div {{
-        color: {text_color};
-    }}
-    .hospital-header {{
-        background: linear-gradient(135deg, #005b96 0%, #008080 100%);
-        color: #ffffff !important;
-        padding: 22px 24px;
-        border-radius: 14px;
-        margin-bottom: 18px;
-        box-shadow: 0 6px 16px rgba(0, 91, 150, 0.22);
-    }}
-    .hospital-header h1, .hospital-header p {{
-        color: #ffffff !important;
-        margin: 0;
-    }}
-    .hospital-header h1 {{
-        font-size: 26px;
-        font-weight: 700;
-    }}
-    .hospital-header p {{
-        margin-top: 6px;
-        font-size: 14.5px;
-        opacity: 0.95;
-    }}
-    .step-card {{
-        background-color: {card_bg};
-        padding: 16px 20px;
-        border-left: 6px solid #008080;
-        border-radius: 10px;
-        margin-bottom: 16px;
-        border: 1px solid {border_color};
-        border-left: 6px solid #008080;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }}
-    .step-card h3 {{
-        margin: 0 0 4px 0;
-        font-size: 20px;
-    }}
-    .step-card p {{
-        margin: 0;
-        font-size: 14px;
-        color: {muted_text};
-    }}
-    .notice-box {{
-        background-color: {info_bg};
-        border-left: 5px solid #0284c7;
-        padding: 12px 16px;
-        border-radius: 8px;
-        margin: 10px 0 14px 0;
-        font-size: 13.5px;
-    }}
-    .warn-explain {{
-        background-color: {warn_bg};
-        border-left: 5px solid #ea580c;
-        padding: 10px 14px;
-        border-radius: 8px;
-        margin: 6px 0 12px 0;
-        font-size: 13px;
-    }}
-    .rash-card {{
-        background-color: {card_bg};
-        border: 1px solid {border_color};
-        border-radius: 10px;
-        padding: 12px;
-        margin: 8px 0 14px 0;
-    }}
-    .metric-card {{
-        background-color: {card_bg};
-        border: 1px solid {border_color};
-        border-radius: 12px;
-        padding: 14px 16px;
-        text-align: center;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-        margin-bottom: 10px;
-    }}
-    .metric-title {{
-        font-size: 12.5px;
-        color: {muted_text};
-        margin-bottom: 4px;
-    }}
-    .metric-val {{
-        font-size: 18px;
-        font-weight: 700;
-    }}
-    .clinic-card {{
-        background-color: {card_bg};
-        border: 1px solid {border_color};
-        border-left: 5px solid #008080;
-        border-radius: 10px;
-        padding: 14px 18px;
-        margin-bottom: 10px;
-    }}
-    .triage-red {{
-        background-color: #fdecea;
-        border-left: 7px solid #d32f2f;
-        color: #7f1d1d !important;
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 16px;
-    }}
-    .triage-red * {{ color: #7f1d1d !important; }}
-    .triage-orange {{
-        background-color: #fff4e5;
-        border-left: 7px solid #ed6c02;
-        color: #7c2d12 !important;
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 16px;
-    }}
-    .triage-orange * {{ color: #7c2d12 !important; }}
-    .triage-yellow {{
-        background-color: #fefce8;
-        border-left: 7px solid #eab308;
-        color: #713f12 !important;
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 16px;
-    }}
-    .triage-yellow * {{ color: #713f12 !important; }}
-    .triage-green {{
-        background-color: #ecfdf5;
-        border-left: 7px solid #10b981;
-        color: #064e3b !important;
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 16px;
-    }}
-    .triage-green * {{ color: #064e3b !important; }}
-    .help-box {{
-        background-color: {help_bg};
-        border: 2px solid #d32f2f;
-        border-radius: 12px;
-        padding: 16px 20px;
-        margin-top: 14px;
-        margin-bottom: 16px;
-    }}
-    .toggle-bar {{
-        background-color: {card_bg};
-        border: 1px solid {border_color};
-        border-radius: 12px;
-        padding: 10px 14px;
-        margin-bottom: 12px;
-    }}
-    .stButton>button {{
-        background-color: {btn_bg};
-        color: #ffffff !important;
-        font-size: 15px;
-        font-weight: 600;
-        border-radius: 9px;
-        height: 46px;
-        width: 100%;
-        border: none;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    }}
-    .stButton>button:hover {{
-        background-color: {btn_hover};
-        color: #ffffff !important;
-    }}
-    </style>
-    """,
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+html, body, .stApp, [class*="css"] {{
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}}
+.stApp {{
+    background-color: {bg_color};
+    color: {text_color};
+}}
+.stApp p, .stApp label, .stApp span {{
+    color: {text_color};
+}}
+/* Header Banner */
+.hospital-header {{
+    background: {header_grad};
+    padding: 26px 28px;
+    border-radius: 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.28);
+}}
+.hospital-header h1 {{
+    color: #ffffff !important;
+    margin: 0 !important;
+    font-size: 28px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+}}
+.hospital-header p {{
+    color: rgba(255, 255, 255, 0.94) !important;
+    margin: 8px 0 0 0 !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+}}
+/* Cards */
+.step-card {{
+    background-color: {card_bg};
+    padding: 18px 22px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    border: 1px solid {border_color};
+    border-left: 6px solid #0d9488;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}}
+.step-card h3 {{
+    color: {text_color} !important;
+    margin: 0 0 4px 0 !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+}}
+.step-card p {{
+    color: {muted_text} !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+}}
+.notice-box {{
+    background-color: {info_bg};
+    border: 1px solid rgba(2, 132, 199, 0.2);
+    border-left: 5px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin: 10px 0 16px 0;
+    font-size: 13.5px;
+    color: {text_color} !important;
+}}
+.warn-explain {{
+    background-color: {warn_bg};
+    border: 1px solid rgba(234, 88, 12, 0.2);
+    border-left: 5px solid #ea580c;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin: 6px 0 14px 0;
+    font-size: 13px;
+    color: {text_color} !important;
+}}
+.metric-card {{
+    background-color: {card_bg};
+    border: 1px solid {border_color};
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    margin-bottom: 12px;
+}}
+.metric-title {{
+    font-size: 12.5px;
+    font-weight: 600;
+    color: {muted_text} !important;
+    margin-bottom: 6px;
+}}
+.metric-val {{
+    font-size: 16px;
+    font-weight: 700;
+    color: {text_color} !important;
+}}
+.clinic-card {{
+    background-color: {card_bg};
+    border: 1px solid {border_color};
+    border-left: 5px solid #0d9488;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}}
+.triage-red {{
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 7px solid #dc2626;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+}}
+.triage-red h2, .triage-red p {{ color: #7f1d1d !important; }}
+.triage-orange {{
+    background-color: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-left: 7px solid #ea580c;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+}}
+.triage-orange h2, .triage-orange p {{ color: #7c2d12 !important; }}
+.triage-yellow {{
+    background-color: #fefce8;
+    border: 1px solid #fef08a;
+    border-left: 7px solid #ca8a04;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+}}
+.triage-yellow h2, .triage-yellow p {{ color: #713f12 !important; }}
+.triage-green {{
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-left: 7px solid #059669;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+}}
+.triage-green h2, .triage-green p {{ color: #064e3b !important; }}
+.help-box {{
+    background-color: {help_bg};
+    border: 2px solid #dc2626;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-top: 16px;
+    margin-bottom: 16px;
+}}
+.help-box h4 {{
+    color: #dc2626 !important;
+    margin: 0 0 10px 0 !important;
+    font-weight: 700 !important;
+}}
+.help-box ul {{
+    margin: 0;
+    padding-left: 20px;
+}}
+.help-box li {{
+    color: {text_color} !important;
+    margin-bottom: 6px;
+    font-size: 14.5px;
+}}
+/* Crisp Buttons with Guaranteed White Text */
+.stButton > button {{
+    background-color: {btn_bg} !important;
+    color: #ffffff !important;
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    min-height: 44px !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25) !important;
+    transition: all 0.2s ease !important;
+}}
+.stButton > button p, .stButton > button span, .stButton > button div {{
+    color: #ffffff !important;
+}}
+.stButton > button:hover {{
+    background-color: {btn_hover} !important;
+    transform: translateY(-1px);
+}}
+.flag-badge {{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background-color: {card_bg};
+    border: 1px solid {border_color};
+}}
+.flag-badge img {{
+    width: 24px;
+    height: 16px;
+    border-radius: 2px;
+    object-fit: cover;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}}
+</style>
+""",
     unsafe_allow_html=True,
 )
 
-# ==================== MALAYSIA LOCATION & CLINIC DIRECTORY ====================
+# Real flag image URLs (works reliably on Windows Chrome without showing "MY"/"GB" text)
+MY_FLAG = "https://flagcdn.com/w40/my.png"
+GB_FLAG = "https://flagcdn.com/w40/gb.png"
+
+# ==================== COMPREHENSIVE MALAYSIA LOCATIONS ====================
 MALAYSIA_LOCATIONS = {
     "W.P. Kuala Lumpur": {
-        "Kuala Lumpur": ["Cheras", "Setapak", "Wangsa Maju", "Kepong", "Brickfields", "Bukit Bintang", "Titiwangsa", "Sentul", "Bangsar"],
+        "Kuala Lumpur": [
+            "Bandar Tun Razak", "Bangsar", "Batu", "Brickfields", "Bukit Bintang",
+            "Bukit Jalil", "Cheras", "Kepong", "Lembah Pantai", "Segambut",
+            "Seputeh", "Sentul", "Setapak", "Setiawangsa", "Titiwangsa", "Wangsa Maju",
+        ],
     },
     "Selangor": {
-        "Shah Alam": ["Seksyen 1–13", "Seksyen 14–24", "Setia Alam", "Kota Kemuning", "Bukit Jelutong"],
-        "Petaling Jaya": ["SS2", "Kelana Jaya", "Damansara Utama", "Sunway", "Ara Damansara", "PJU"],
-        "Subang Jaya": ["USJ", "SS15", "Putra Heights", "Bandar Sunway"],
-        "Klang": ["Bandar Klang", "Bukit Tinggi", "Meru", "Kapar", "Pelabuhan Klang"],
-        "Kajang": ["Bandar Kajang", "Bangi", "Cheras Selatan", "Semenyih"],
-        "Gombak": ["Batu Caves", "Selayang", "Gombak Setia", "Rawang"],
+        "Shah Alam": ["Seksyen 1–13", "Seksyen 14–24", "Seksyen 25–36", "Bukit Jelutong", "Kota Kemuning", "Setia Alam", "Subang Bestari"],
+        "Petaling Jaya": ["Ara Damansara", "Bandar Utama", "Damansara Utama", "Kelana Jaya", "Kota Damansara", "SS2", "Sungai Way", "Sunway"],
+        "Subang Jaya": ["Bandar Sunway", "Putra Heights", "SS12–SS19", "USJ 1–15", "USJ 16–27", "Puchong Jaya", "Bandar Puteri Puchong"],
+        "Klang": ["Bandar Klang", "Bandar Bukit Tinggi", "Bandar Botanic", "Kapar", "Meru", "Pandamaran", "Pelabuhan Klang", "Rantau Panjang"],
+        "Kajang": ["Bandar Kajang", "Bandar Baru Bangi", "Bangi", "Cheras Selatan", "Balakong", "Semenyih", "Sungai Long", "Beranang"],
+        "Gombak": ["Batu Caves", "Gombak Setia", "Kuang", "Rawang", "Selayang", "Taman Melawati", "Ulu Klang"],
+        "Ampang Jaya": ["Ampang", "Bandar Baru Ampang", "Pandan Indah", "Pandan Jaya", "Taman Kosas", "Ulu Kelang"],
+        "Sepang": ["Cyberjaya", "Dengkil", "Salak Tinggi", "Sungai Pelek", "KLIA Area"],
+        "Kuala Selangor": ["Bestari Jaya", "Ijok", "Kuala Selangor", "Puncak Alam", "Saujana Utama", "Tanjong Karang"],
+        "Hulu Selangor": ["Batang Kali", "Bukit Beruntung", "Kuala Kubu Bharu", "Serendah", "Ulu Yam"],
+        "Kuala Langat": ["Banting", "Jenjarom", "Telok Panglima Garang", "Sijangkang", "Morib", "Tanjong Sepat"],
+        "Sabak Bernam": ["Sabak", "Sekinchan", "Sungai Besar"],
     },
     "W.P. Putrajaya": {
-        "Putrajaya": ["Presint 1–6", "Presint 7–11", "Presint 12–16", "Presint 17–20"],
+        "Putrajaya": ["Presint 1–4", "Presint 5–8", "Presint 9–11", "Presint 12–15", "Presint 16–18", "Presint 19–20"],
+    },
+    "W.P. Labuan": {
+        "Labuan": ["Bandar Labuan", "Rancha-Rancha", "Sungai Bedaun", "Layang-Layangan", "Kiamsam"],
     },
     "Johor": {
-        "Johor Bahru": ["Bandaraya JB", "Skudai", "Tampoi", "Permas Jaya", "Pasir Gudang", "Larkin"],
-        "Batu Pahat": ["Bandar Penggaram", "Yong Peng", "Parit Raja"],
-        "Muar": ["Bandar Maharani", "Tangkak", "Pagoh"],
+        "Johor Bahru": ["Bandaraya JB", "Bukit Indah", "Gelang Patah", "Larkin", "Permas Jaya", "Skudai", "Tampoi", "Tebrau", "Ulu Tiram"],
+        "Pasir Gudang": ["Bandar Pasir Gudang", "Masai", "Kota Masai", "Taman Scientex", "Kong Kong"],
+        "Kulai": ["Bandar Kulai", "Senai", "Indahpura", "Kelapa Sawit"],
+        "Batu Pahat": ["Bandar Penggaram", "Ayer Hitam", "Parit Raja", "Sri Gading", "Yong Peng", "Rengit"],
+        "Muar": ["Bandar Maharani", "Bakri", "Bukit Pasir", "Pagoh", "Parit Jawa"],
+        "Kluang": ["Bandar Kluang", "Paloh", "Renggam", "Simpang Renggam"],
+        "Pontian": ["Bandar Pontian", "Pekan Nanas", "Benut", "Kukup"],
+        "Kota Tinggi": ["Bandar Kota Tinggi", "Desaru", "Pengerang", "Bandar Penawar"],
+        "Segamat": ["Bandar Segamat", "Labis", "Buloh Kasap", "Jementah"],
+        "Tangkak": ["Bandar Tangkak", "Bukit Gambir", "Sagil", "Ledang"],
+        "Mersing": ["Bandar Mersing", "Endau", "Jemaluang"],
     },
     "Pulau Pinang": {
-        "George Town": ["Jelutong", "Gelugor", "Air Itam", "Tanjung Tokong", "Bayan Lepas"],
-        "Seberang Perai": ["Butterworth", "Bukit Mertajam", "Nibong Tebal", "Kepala Batas"],
+        "George Town": ["Air Itam", "Batu Ferringhi", "Gelugor", "Jelutong", "Pulau Tikus", "Tanjung Bungah", "Tanjung Tokong"],
+        "Bayan Lepas": ["Bayan Baru", "Balik Pulau", "Relau", "Sungai Ara", "Teluk Kumbar"],
+        "Seberang Perai Utara": ["Kepala Batas", "Butterworth", "Tasek Gelugor", "Permatang Pauh"],
+        "Seberang Perai Tengah": ["Bukit Mertajam", "Perai", "Seberang Jaya", "Alma", "Simpang Ampat"],
+        "Seberang Perai Selatan": ["Nibong Tebal", "Batu Kawan", "Jawi", "Sungai Bakap"],
     },
     "Perak": {
-        "Ipoh": ["Bandaraya Ipoh", "Tambun", "Menglembu", "Bercham", "Gunung Rapat"],
-        "Taiping": ["Bandar Taiping", "Kamunting", "Simpang"],
-        "Seri Iskandar": ["Bota", "Tronoh", "Parit"],
+        "Ipoh": ["Bandaraya Ipoh", "Bercham", "Gunung Rapat", "Klebang", "Menglembu", "Meru Raya", "Tambun", "Tasek"],
+        "Taiping": ["Bandar Taiping", "Kamunting", "Simpang", "Changkat Jering", "Batu Kurau"],
+        "Manjung": ["Sitiawan", "Seri Manjung", "Lumut", "Ayer Tawar", "Pantai Remis"],
+        "Batu Gajah": ["Bandar Batu Gajah", "Gopeng", "Pusing", "Tanjung Tualang"],
+        "Teluk Intan": ["Bandar Teluk Intan", "Langkap", "Hutan Melintang"],
+        "Kampar": ["Bandar Kampar", "Malim Nawar", "Kuala Dipang"],
+        "Kuala Kangsar": ["Bandar Kuala Kangsar", "Sungai Siput", "Padang Rengas"],
+        "Tanjung Malim": ["Bandar Tanjung Malim", "Slim River", "Behrang"],
+        "Seri Iskandar": ["Bota", "Tronoh", "Parit", "Bandar Universiti"],
     },
     "Negeri Sembilan": {
-        "Seremban": ["Bandar Seremban", "Senawang", "Nilai", "Rasah"],
-        "Port Dickson": ["Bandar PD", "Lukut", "Teluk Kemang"],
+        "Seremban": ["Bandar Seremban", "Seremban 2", "Senawang", "Ampangan", "Rasah", "Sikamat", "Mantin", "Rantau"],
+        "Nilai": ["Bandar Baru Nilai", "Bandar Enstek", "Labu", "Pajam"],
+        "Port Dickson": ["Bandar Port Dickson", "Lukut", "Teluk Kemang", "Linggi"],
+        "Jempol": ["Bahau", "Bandar Seri Jempol", "Batu Kikir"],
+        "Tampin": ["Bandar Tampin", "Gemas", "Gemencheh"],
+        "Kuala Pilah": ["Bandar Kuala Pilah", "Jelebu", "Rembau"],
     },
     "Melaka": {
-        "Melaka Tengah": ["Bandaraya Melaka", "Ayer Keroh", "Bukit Baru", "Klebang"],
-        "Alor Gajah": ["Bandar Alor Gajah", "Masjid Tanah", "Durian Tunggal"],
+        "Melaka Tengah": ["Bandaraya Melaka", "Ayer Keroh", "Batu Berendam", "Bukit Baru", "Cheng", "Klebang", "Telok Mas"],
+        "Alor Gajah": ["Bandar Alor Gajah", "Durian Tunggal", "Masjid Tanah", "Sungai Udang", "Pulau Sebang"],
+        "Jasin": ["Bandar Jasin", "Merlimau", "Bemban", "Sungai Rambai"],
     },
     "Kedah": {
-        "Alor Setar": ["Bandar Alor Setar", "Anak Bukit", "Kuala Kedah"],
-        "Sungai Petani": ["Bandar SP", "Bedong", "Gurun"],
-        "Langkawi": ["Kuah", "Padang Matsirat", "Pantai Cenang"],
+        "Alor Setar": ["Bandar Alor Setar", "Anak Bukit", "Kuala Kedah", "Mergong", "Pokok Sena"],
+        "Sungai Petani": ["Bandar Sungai Petani", "Bandar Laguna Merbok", "Bedong", "Gurun", "Merbok", "Tikam Batu"],
+        "Kulim": ["Bandar Kulim", "Kulim Hi-Tech", "Lunas", "Padang Serai"],
+        "Langkawi": ["Kuah", "Padang Matsirat", "Pantai Cenang", "Ayer Hangat"],
+        "Kubang Pasu": ["Jitra", "Changlun", "Bukit Kayu Hitam", "Sintok"],
+        "Baling": ["Bandar Baling", "Kuala Ketil", "Sik", "Pendang", "Yan"],
     },
     "Pahang": {
-        "Kuantan": ["Bandar Kuantan", "Indera Mahkota", "Beserah", "Gambang"],
-        "Temerloh": ["Bandar Temerloh", "Mentakab"],
+        "Kuantan": ["Bandar Kuantan", "Beserah", "Gambang", "Indera Mahkota", "Jaya Gading", "Kempadang", "Tanjung Lumpur"],
+        "Temerloh": ["Bandar Temerloh", "Mentakab", "Kuala Krau", "Lanchang"],
+        "Bentong": ["Bandar Bentong", "Genting Highlands", "Karak"],
+        "Pekan": ["Bandar Pekan", "Peramu", "Nenasi"],
+        "Rompin": ["Bandar Rompin", "Muadzam Shah", "Tioman"],
+        "Raub": ["Bandar Raub", "Jerantut", "Kuala Lipis", "Cameron Highlands", "Bera"],
     },
     "Terengganu": {
-        "Kuala Terengganu": ["Bandar KT", "Batu Buruk", "Gong Badak", "Kuala Nerus"],
-        "Kemaman": ["Chukai", "Kerteh", "Paka"],
+        "Kuala Terengganu": ["Bandar KT", "Batu Buruk", "Cabang Tiga", "Chendering", "Losong", "Manir"],
+        "Kuala Nerus": ["Gong Badak", "Seberang Takir", "Batu Rakit", "Tepoh"],
+        "Kemaman": ["Chukai", "Kerteh", "Kemasik", "Paka", "Kijal"],
+        "Dungun": ["Bandar Dungun", "Paka", "Bukit Besi", "Kuala Abang"],
+        "Besut": ["Jertih", "Kuala Besut", "Kampung Raja"],
+        "Marang": ["Bandar Marang", "Wakaf Tapai", "Setiu", "Hulu Terengganu"],
     },
     "Kelantan": {
-        "Kota Bharu": ["Bandar KB", "Kubang Kerian", "Pengkalan Chepa", "Wakaf Bharu"],
-        "Pasir Mas": ["Bandar Pasir Mas", "Rantau Panjang"],
+        "Kota Bharu": ["Bandar Kota Bharu", "Kubang Kerian", "Pengkalan Chepa", "Peringat", "Ketereh", "Kok Lanas"],
+        "Pasir Mas": ["Bandar Pasir Mas", "Rantau Panjang", "Tendong"],
+        "Tumpat": ["Bandar Tumpat", "Wakaf Bharu", "Pengkalan Kubor"],
+        "Bachok": ["Bandar Bachok", "Jelawat", "Tawang"],
+        "Tanah Merah": ["Bandar Tanah Merah", "Machang", "Pasir Puteh", "Kuala Krai", "Gua Musang"],
     },
     "Perlis": {
-        "Kangar": ["Bandar Kangar", "Arau", "Kuala Perlis"],
+        "Kangar": ["Bandar Kangar", "Sena", "Titi Tinggi", "Beseri"],
+        "Arau": ["Bandar Arau", "Pauh", "Jejawi"],
+        "Padang Besar": ["Padang Besar", "Kaki Bukit"],
+        "Kuala Perlis": ["Kuala Perlis", "Simpang Empat", "Sanglang"],
     },
     "Sabah": {
-        "Kota Kinabalu": ["Bandaraya KK", "Likas", "Inanam", "Luyang", "Sepanggar"],
-        "Sandakan": ["Bandar Sandakan", "Batu 4–8"],
-        "Tawau": ["Bandar Tawau", "Balung"],
+        "Kota Kinabalu": ["Bandaraya KK", "Inanam", "Kepayan", "Likas", "Luyang", "Menggatal", "Sepanggar", "Tanjung Aru"],
+        "Penampang": ["Donggongon", "Bundusan", "Putatan", "Kinarut"],
+        "Sandakan": ["Bandar Sandakan", "Batu 4–8", "Batu Sapi", "Libaran"],
+        "Tawau": ["Bandar Tawau", "Balung", "Apas", "Kalabakan"],
+        "Lahad Datu": ["Bandar Lahad Datu", "Tungku", "Silam"],
+        "Keningau": ["Bandar Keningau", "Beaufort", "Papar", "Tuaran", "Ranau", "Semporna", "Kudat"],
     },
     "Sarawak": {
-        "Kuching": ["Bandaraya Kuching", "Petra Jaya", "Batu Kawa", "Tabuan Jaya"],
-        "Miri": ["Bandar Miri", "Pujut", "Lutong"],
-        "Sibu": ["Bandar Sibu", "Selangau"],
+        "Kuching": ["Bandaraya Kuching", "Batu Kawa", "Demak Laut", "Matang", "Petra Jaya", "Tabuan Jaya", "Pending"],
+        "Samarahan": ["Kota Samarahan", "Asajaya", "Serian"],
+        "Miri": ["Bandar Miri", "Lutong", "Permyjaya", "Pujut", "Senadin"],
+        "Sibu": ["Bandar Sibu", "Bawang Assan", "Sibu Jaya", "Selangau"],
+        "Bintulu": ["Bandar Bintulu", "Kidurong", "Tatau", "Sebauh"],
+        "Sri Aman": ["Bandar Sri Aman", "Betong", "Sarikei", "Mukah", "Kapit", "Limbang", "Lawas"],
     },
 }
 
@@ -328,76 +429,79 @@ CLINIC_DIRECTORY = {
     "W.P. Kuala Lumpur": [
         ("Hospital Kuala Lumpur (HKL)", "Jalan Pahang, 50586 Kuala Lumpur", "24h Emergency & Trauma"),
         ("Hospital Canselor Tuanku Muhriz (HCTM / HUKM)", "Cheras, 56000 Kuala Lumpur", "24h Emergency & Dengue Care"),
-        ("Klinik Kesihatan Cheras", "Jalan Yaacob Latif, Cheras", "Dengue Rapid Test (NS1) & FBC"),
-        ("Klinik Kesihatan Setapak", "Jalan Air Jernih, Setapak", "Dengue Rapid Test (NS1) & FBC"),
+        ("Klinik Kesihatan Cheras / Setapak / Jinjang", "Nearest KKM Clinic in your area", "Dengue Rapid Test (NS1) & FBC"),
     ],
     "Selangor": [
         ("Hospital Shah Alam", "Seksyen 7, 40000 Shah Alam", "24h Emergency & Trauma"),
         ("Hospital Sungai Buloh", "Jalan Hospital, 47000 Sungai Buloh", "Infectious Disease Reference Centre"),
         ("Hospital Tengku Ampuan Rahimah (HTAR)", "Jalan Langat, 41200 Klang", "24h Emergency & Trauma"),
         ("Pusat Perubatan Universiti Malaya (PPUM)", "Lembah Pantai / Petaling Jaya", "24h Emergency & Dengue Care"),
-        ("Klinik Kesihatan Kelana Jaya / Seksyen 7 / Kajang", "Nearest KKM Clinic in your district", "Dengue Rapid Test (NS1) & FBC"),
+        ("Hospital Serdang / Hospital Kajang / Hospital Selayang", "Nearest district hospital", "24h Emergency & Trauma"),
     ],
     "W.P. Putrajaya": [
         ("Hospital Putrajaya", "Presint 7, 62250 Putrajaya", "24h Emergency & Trauma"),
-        ("Klinik Kesihatan Presint 9", "Presint 9, Putrajaya", "Dengue Rapid Test (NS1) & FBC"),
-        ("Klinik Kesihatan Presint 18", "Presint 18, Putrajaya", "Dengue Rapid Test (NS1) & FBC"),
+        ("Klinik Kesihatan Presint 9 & Presint 18", "Putrajaya", "Dengue Rapid Test (NS1) & FBC"),
+    ],
+    "W.P. Labuan": [
+        ("Hospital Nukleus Labuan", "Jalan Tanjung Taras, Labuan", "24h Emergency & Trauma"),
+        ("Klinik Kesihatan Membedai", "Labuan", "Dengue Rapid Test (NS1) & FBC"),
     ],
     "Johor": [
-        ("Hospital Sultanah Aminah (HSA)", "Jalan Persiaran Abu Bakar Sultan, JB", "24h Emergency & Trauma"),
-        ("Hospital Sultan Ismail (HSI)", "Jalan Mutiara Emas Utama, JB", "24h Emergency & Dengue Care"),
+        ("Hospital Sultanah Aminah (HSA)", "Johor Bahru", "24h Emergency & Trauma"),
+        ("Hospital Sultan Ismail (HSI)", "Tebrau, Johor Bahru", "24h Emergency & Dengue Care"),
         ("Hospital Sultanah Nora Ismail", "Batu Pahat", "24h Emergency & Trauma"),
-        ("Klinik Kesihatan Mahmoodiah / Tampoi", "Johor Bahru", "Dengue Rapid Test (NS1) & FBC"),
+        ("Hospital Pakar Sultanah Fatimah", "Muar", "24h Emergency & Trauma"),
     ],
     "Pulau Pinang": [
         ("Hospital Pulau Pinang (HPP)", "Jalan Residensi, George Town", "24h Emergency & Trauma"),
-        ("Hospital Seberang Jaya", "Jalan Tun Hussein Onn, Perai", "24h Emergency & Trauma"),
-        ("Klinik Kesihatan Jalan Perak / Bayan Baru", "Penang Island", "Dengue Rapid Test (NS1) & FBC"),
+        ("Hospital Seberang Jaya", "Seberang Jaya, Perai", "24h Emergency & Trauma"),
+        ("Hospital Bukit Mertajam / Kepala Batas", "Seberang Perai", "24h Emergency & Trauma"),
     ],
     "Perak": [
-        ("Hospital Raja Permaisuri Bainun (HRPB)", "Jalan Raja Ashman Shah, Ipoh", "24h Emergency & Trauma"),
-        ("Hospital Taiping", "Jalan Taming Sari, Taiping", "24h Emergency & Trauma"),
+        ("Hospital Raja Permaisuri Bainun (HRPB)", "Ipoh", "24h Emergency & Trauma"),
+        ("Hospital Taiping", "Taiping", "24h Emergency & Trauma"),
+        ("Hospital Seri Manjung / Teluk Intan", "Manjung / Hilir Perak", "24h Emergency & Trauma"),
     ],
     "Negeri Sembilan": [
-        ("Hospital Tuanku Ja'afar (HTJ)", "Jalan Rasah, Seremban", "24h Emergency & Trauma"),
+        ("Hospital Tuanku Ja'afar (HTJ)", "Seremban", "24h Emergency & Trauma"),
         ("Hospital Port Dickson", "Port Dickson", "24h Emergency & Trauma"),
     ],
     "Melaka": [
         ("Hospital Melaka", "Jalan Mufti Haji Khalil, Melaka", "24h Emergency & Trauma"),
-        ("Hospital Alor Gajah", "Alor Gajah, Melaka", "24h Emergency & Trauma"),
+        ("Hospital Alor Gajah / Hospital Jasin", "Alor Gajah / Jasin", "24h Emergency & Trauma"),
     ],
     "Kedah": [
-        ("Hospital Sultanah Bahiyah", "Alor Setar, Kedah", "24h Emergency & Trauma"),
-        ("Hospital Sultan Abdul Halim", "Sungai Petani, Kedah", "24h Emergency & Trauma"),
+        ("Hospital Sultanah Bahiyah", "Alor Setar", "24h Emergency & Trauma"),
+        ("Hospital Sultan Abdul Halim", "Sungai Petani", "24h Emergency & Trauma"),
+        ("Hospital Kulim / Sultanah Maliha (Langkawi)", "Kulim / Langkawi", "24h Emergency & Trauma"),
     ],
     "Pahang": [
-        ("Hospital Tengku Ampuan Afzan (HTAA)", "Kuantan, Pahang", "24h Emergency & Trauma"),
-        ("Hospital Sultan Haji Ahmad Shah", "Temerloh, Pahang", "24h Emergency & Trauma"),
+        ("Hospital Tengku Ampuan Afzan (HTAA)", "Kuantan", "24h Emergency & Trauma"),
+        ("Hospital Sultan Haji Ahmad Shah", "Temerloh", "24h Emergency & Trauma"),
     ],
     "Terengganu": [
         ("Hospital Sultanah Nur Zahirah (HSNZ)", "Kuala Terengganu", "24h Emergency & Trauma"),
-        ("Hospital Kemaman", "Chukai, Kemaman", "24h Emergency & Trauma"),
+        ("Hospital Kemaman / Hospital Dungun", "Kemaman / Dungun", "24h Emergency & Trauma"),
     ],
     "Kelantan": [
         ("Hospital Raja Perempuan Zainab II (HRPZ II)", "Kota Bharu", "24h Emergency & Trauma"),
-        ("Hospital Pakar Universiti Sains Malaysia (HPUSM)", "Kubang Kerian", "24h Emergency & Dengue Care"),
+        ("Hospital Pakar USM (HPUSM)", "Kubang Kerian", "24h Emergency & Dengue Care"),
     ],
     "Perlis": [
-        ("Hospital Tuanku Fauziah (HTF)", "Kangar, Perlis", "24h Emergency & Trauma"),
+        ("Hospital Tuanku Fauziah (HTF)", "Kangar", "24h Emergency & Trauma"),
     ],
     "Sabah": [
         ("Hospital Queen Elizabeth I & II", "Kota Kinabalu", "24h Emergency & Trauma"),
         ("Hospital Duchess of Kent", "Sandakan", "24h Emergency & Trauma"),
-        ("Hospital Tawau", "Tawau", "24h Emergency & Trauma"),
+        ("Hospital Tawau / Lahad Datu / Keningau", "Sabah", "24h Emergency & Trauma"),
     ],
     "Sarawak": [
         ("Hospital Umum Sarawak (HUS)", "Kuching", "24h Emergency & Trauma"),
-        ("Hospital Miri", "Miri", "24h Emergency & Trauma"),
-        ("Hospital Sibu", "Sibu", "24h Emergency & Trauma"),
+        ("Hospital Miri / Hospital Sibu / Hospital Bintulu", "Sarawak", "24h Emergency & Trauma"),
     ],
 }
 
-# ==================== BILINGUAL DICTIONARY ====================
+# ==================== CLEAN BILINGUAL DICTIONARY (NO MIXED PARENTHETICALS) ====================
 TEXT = {
     "EN": {
         "title": "🏥 Dengue Health Checker",
@@ -405,23 +509,26 @@ TEXT = {
         "notice_top": "ℹ️ <b>Quick Tip:</b> Takes about 2 minutes. Please answer every section carefully so your result is accurate.",
         "step_label": "Step {step} of 4",
         "err_missing": "⚠️ Please complete these fields before continuing: {fields}",
+        "switch_lang_btn": "Tukar ke Bahasa Melayu",
+        "light_btn": "☀️ Light Mode",
+        "dark_btn": "🌙 Dark Mode",
         # Step 1
         "step1_title": "👤 Step 1: About You & Your Area",
         "step1_desc": "Basic info helps us check your risk and suggest nearby clinics.",
         "age": "Age (years) — Enter 0 for babies under 1 year",
         "gender": "Gender",
         "gender_opts": ["Male", "Female"],
-        "state": "State (Negeri)",
-        "city": "City / Town (Bandar)",
-        "district": "District / Area (Daerah / Kawasan)",
+        "state": "State",
+        "city": "City / Town",
+        "district": "District / Area",
         "select_state_ph": "-- Select State --",
         "select_city_ph": "-- Select City --",
         "select_district_ph": "-- Select District --",
         "area_type": "Type of Neighbourhood",
         "area_opts": [
             "Urban (City / High-rise / Town)",
-            "Semi-urban (Suburb / Taman Perumahan)",
-            "Rural (Village / Kampung)",
+            "Semi-urban (Suburb / Housing Area)",
+            "Rural (Village)",
         ],
         "ever_dengue": "Have you had dengue before?",
         "household_exp": "Anyone at home or next door had dengue in the last 14 days?",
@@ -433,9 +540,8 @@ TEXT = {
         "step2_title": "🌡️ Step 2: Fever & Body Aches",
         "step2_desc": "Tick the box only if you have that symptom. Extra questions will appear automatically.",
         "fever_bool": "🌡️ Do you have a fever or feel hot?",
-        "fever_days": "How many days have you had a fever? (Enter 0 if no fever)",
+        "fever_days": "How many days have you had a fever?",
         "max_temp": "Highest Body Temperature in °C (Normal: ~37.0°C | Fever: 38.0°C+)",
-        "fever_off_note": "✅ Unchecked: Recorded as <b>No fever</b> (0 days, 37.0°C).",
         "headache_bool": "🤕 Do you have a headache?",
         "headache_sev": "How bad is your headache? (0 = No pain, 10 = Worst pain)",
         "retro_pain": "Pain behind your eyes, especially when moving them (0 = None, 10 = Very painful)",
@@ -457,14 +563,16 @@ TEXT = {
         "chills": "Shivering or feeling cold (Chills)",
         "diarrhea": "Loose watery stools (Diarrhea)",
         "warning_group": "🚨 Important Warning Signs",
-        "abdominal": "⚠️ Stomach or tummy pain (Abdominal pain)",
+        "abdominal": "⚠️ Stomach or tummy pain",
         "abdominal_help": "<b>When to tick Yes:</b> Constant or worsening tummy ache, sharp pain (especially upper right side), or pain when your tummy is gently pressed—not just normal mild hunger pangs.",
         "bleeding": "⚠️ Any bleeding",
         "bleeding_help": "<b>When to tick Yes:</b> Bleeding gums when brushing teeth, sudden nosebleed, tiny flat red/purple spots under the skin, easy bruising, vomiting blood, or black/tarry stool.",
         "rash_group": "🔴 Skin Rash Check",
         "rash": "Skin rash or red patches",
         "rash_noticed": "Doctor or family noticed a dengue-like skin rash",
-        "rash_caption": "Example reference: Dengue rash often looks like flat red blotches or tiny red pin-prick dots (petechiae) on the arms, chest, or legs.",
+        "rash_btn_show": "👁️ View example of dengue skin rash",
+        "rash_btn_hide": "🙈 Hide rash example picture",
+        "rash_caption": "Example reference: Dengue rash often looks like flat red blotches or tiny red dots on the arms, chest, or legs.",
         "lab_header": "🧪 Blood Test Results (Optional)",
         "lab_desc": "Only tick this if you already did a Full Blood Count (FBC) at a clinic.",
         "include_labs": "I have my blood test (FBC) results to enter",
@@ -485,13 +593,8 @@ TEXT = {
         "clinic_sub": "Recommended facilities near your selected area. Always call ahead or walk into triage and say \"Suspected Dengue\".",
         "maps_btn": "🗺️ Search Nearby Dengue Clinics on Google Maps",
         "help_title": "🚑 Emergency Contacts (Malaysia)",
-        "help_body": """
-        <ul>
-            <li><b>🚨 Emergency Ambulance (24h):</b> Call <b>999</b> right away for bleeding, severe tummy pain, constant vomiting, or drowsiness.</li>
-            <li><b>📞 KKM CPRC Dengue Hotline:</b> <b>03-8881 0200 / 03-8881 0600</b></li>
-        </ul>
-        """,
-        "summary_header": "📌 Quick Health Snapshot",
+        "help_body": "<ul><li><b>🚨 Emergency Ambulance (24h):</b> Call <b>999</b> right away for bleeding, severe tummy pain, constant vomiting, or drowsiness.</li><li><b>📞 KKM CPRC Dengue Hotline:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
+        "summary_header": "📌 Blood Test Snapshot",
         "col_item": "Health Check Item",
         "col_status": "Your Status",
         "rules_expander": "🔬 View Clinical Rules Matched ({count} rules)",
@@ -504,6 +607,9 @@ TEXT = {
         "notice_top": "ℹ️ <b>Tip Ringkas:</b> Mengambil masa ~2 minit. Sila jawab setiap bahagian dengan lengkap untuk keputusan tepat.",
         "step_label": "Langkah {step} daripada 4",
         "err_missing": "⚠️ Sila lengkapkan ruangan ini sebelum teruskan: {fields}",
+        "switch_lang_btn": "Switch to English",
+        "light_btn": "☀️ Mod Cerah",
+        "dark_btn": "🌙 Mod Gelap",
         # Step 1
         "step1_title": "👤 Langkah 1: Maklumat Anda & Kawasan",
         "step1_desc": "Maklumat asas membantu menilai risiko & cadangkan klinik terdekat.",
@@ -532,9 +638,8 @@ TEXT = {
         "step2_title": "🌡️ Langkah 2: Demam & Sakit Badan",
         "step2_desc": "Tandakan kotak jika anda alami gejala tersebut. Soalan tambahan akan muncul automatik.",
         "fever_bool": "🌡️ Adakah anda demam atau badan terasa panas?",
-        "fever_days": "Sudah berapa hari demam? (Masukkan 0 jika tiada demam)",
+        "fever_days": "Sudah berapa hari demam?",
         "max_temp": "Suhu Badan Tertinggi dalam °C (Normal: ~37.0°C | Demam: 38.0°C+)",
-        "fever_off_note": "✅ Tidak ditanda: Direkodkan sebagai <b>Tiada demam</b> (0 hari, 37.0°C).",
         "headache_bool": "🤕 Adakah anda sakit kepala?",
         "headache_sev": "Tahap sakit kepala (0 = Tiada, 10 = Sangat sakit)",
         "retro_pain": "Sakit belakang biji mata bila menggerakkan mata (0 = Tiada, 10 = Sangat sakit)",
@@ -547,22 +652,24 @@ TEXT = {
         "step3_title": "🔍 Langkah 3: Gejala Lain & Ujian Darah",
         "step3_desc": "Sila jawab semua gejala di bawah. Ujian darah adalah pilihan.",
         "stomach_group": "🤢 Perut, Loya & Muntah",
-        "nausea": "Rasa loya atau mual (Nausea)",
+        "nausea": "Rasa loya atau mual",
         "vomit_bool": "Adakah anda muntah-muntah?",
         "vomit_day": "Berapa kali anda muntah dalam 24 jam lepas?",
         "general_group": "😫 Keadaan Umum",
-        "fatigue": "Terlalu letih atau tidak bermaya (Fatigue)",
+        "fatigue": "Terlalu letih atau tidak bermaya",
         "appetite": "Hilang selera makan atau minum",
-        "chills": "Menggigil atau rasa sejuk (Chills)",
+        "chills": "Menggigil atau rasa sejuk",
         "diarrhea": "Cirit-birit / najis cair",
         "warning_group": "🚨 Tanda Amaran Penting",
-        "abdominal": "⚠️ Sakit perut atau memulas (Abdominal pain)",
+        "abdominal": "⚠️ Sakit perut atau memulas",
         "abdominal_help": "<b>Bila perlu tanda Ya:</b> Sakit perut berterusan atau makin teruk, sakit mencucuk (terutama bahagian kanan atas), atau sakit bila perut ditekan perlahan—bukan sekadar lapar biasa.",
         "bleeding": "⚠️ Sebarang pendarahan",
         "bleeding_help": "<b>Bila perlu tanda Ya:</b> Gusi berdarah masa gosok gigi, hidung berdarah tiba-tiba, bintik merah/ungu halus bawah kulit, mudah lebam, muntah darah, atau najis hitam pekat.",
         "rash_group": "🔴 Pemeriksaan Ruam Kulit",
         "rash": "Ruam kulit atau tompok merah",
         "rash_noticed": "Doktor atau keluarga perasan ruam denggi pada kulit",
+        "rash_btn_show": "👁️ Lihat contoh gambar ruam denggi",
+        "rash_btn_hide": "🙈 Sembunyikan gambar contoh ruam",
         "rash_caption": "Rujukan contoh: Ruam denggi biasanya kelihatan seperti tompok merah rata atau bintik merah halus pada tangan, dada, atau kaki.",
         "lab_header": "🧪 Keputusan Ujian Darah (Pilihan)",
         "lab_desc": "Tandakan jika anda sudah buat ujian darah (FBC) di klinik.",
@@ -584,13 +691,8 @@ TEXT = {
         "clinic_sub": "Kemudahan disyorkan berhampiran kawasan anda. Maklumkan jururawat saringan: \"Disyaki Denggi\".",
         "maps_btn": "🗺️ Cari Klinik Denggi Terdekat di Google Maps",
         "help_title": "🚑 Talian Kecemasan (Malaysia)",
-        "help_body": """
-        <ul>
-            <li><b>🚨 Ambulans Kecemasan (24 Jam):</b> Hubungi <b>999</b> segera jika ada pendarahan, sakit perut teruk, muntah berterusan, atau mengantuk/lemah.</li>
-            <li><b>📞 Talian CPRC Denggi KKM:</b> <b>03-8881 0200 / 03-8881 0600</b></li>
-        </ul>
-        """,
-        "summary_header": "📌 Ringkasan Kesihatan Anda",
+        "help_body": "<ul><li><b>🚨 Ambulans Kecemasan (24 Jam):</b> Hubungi <b>999</b> segera jika ada pendarahan, sakit perut teruk, muntah berterusan, atau mengantuk/lemah.</li><li><b>📞 Talian CPRC Denggi KKM:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
+        "summary_header": "📌 Ringkasan Ujian Darah Anda",
         "col_item": "Perkara Diperiksa",
         "col_status": "Status Anda",
         "rules_expander": "🔬 Lihat Peraturan Klinikal Sepadan ({count} peraturan)",
@@ -600,6 +702,18 @@ TEXT = {
 }
 
 t = TEXT[lang]
+
+# ==================== HELPER TO FIND LOCAL RASH IMAGE ====================
+def get_rash_image_path():
+    candidates = [
+        "dengue_rash_pic.png",
+        os.path.join(os.path.dirname(__file__), "dengue_rash_pic.png") if "__file__" in globals() else "dengue_rash_pic.png",
+        r"C:\Users\user\Documents\Dengue_Disease_prediction_ML_SUST-main\dengue_rash_pic.png",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return None
 
 # ==================== CLASSIFICATION HELPERS ====================
 def classify_age_group(age: int, lang: str) -> str:
@@ -620,9 +734,9 @@ def classify_fever_status(max_temp_c: float, has_fever: bool, lang: str) -> str:
     else:
         return "High (≥39.0°C)" if lang == "EN" else "Tinggi (≥39.0°C)"
 
-def classify_fever_phase(days: int, lang: str) -> str:
-    if days == 0:
-        return "0 days" if lang == "EN" else "0 hari"
+def classify_fever_phase(days: int, has_fever: bool, lang: str) -> str:
+    if not has_fever or days == 0:
+        return "No Active Fever" if lang == "EN" else "Tiada Demam Aktif"
     elif days <= 3:
         return "Early (Days 1–3)" if lang == "EN" else "Awal (Hari 1–3)"
     elif days <= 7:
@@ -665,7 +779,8 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
     early_rash = data["early_rash"] == "Yes"
     rash_bool = early_rash or (data["rash_noticed"] == "Yes")
 
-    household_exp = data["household_dengue_exposure_14d"] == "Yes"
+    ever_dengue = data["ever_dengue"]
+    household_exp = data["household_dengue_exposure_14d"]
     stagnant_water = data["stagnant_water"]
 
     fever_days = data["fever_days"]
@@ -689,18 +804,33 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
     wbc = data["wbc_count"]
     hct_idx = data["haematocrit_hct_idx"]
 
-    # Rules H1 - H30
+    # Rules including "Not Sure" handling for past dengue & household exposure
     if early_nausea and early_fatigue and early_appetite_loss:
         fired_rules.append("H1: Nausea + Fatigue + Appetite Loss -> Flag pattern for dengue assessment.")
     if early_nausea and early_appetite_loss:
         fired_rules.append("H2: Nausea + Appetite Loss -> Consider both symptoms.")
     if early_nausea and early_fatigue:
         fired_rules.append("H3: Nausea + Fatigue -> Identify combination.")
-    if household_exp and stagnant_water == "Yes":
-        fired_rules.append("H4: Household Dengue Exposure + Stagnant Water -> Environmental risk identified.")
+    if household_exp == "Yes" and stagnant_water == "Yes":
+        fired_rules.append("H4: Household Dengue Exposure + Stagnant Water -> High environmental risk.")
+    elif household_exp == "Unknown" and stagnant_water == "Yes":
+        fired_rules.append("H4b: Unsure Household Exposure + Stagnant Water -> Moderate environmental caution.")
+    if ever_dengue == "Yes":
+        fired_rules.append("H5a: Previous Dengue Infection = Yes -> Higher risk of severe secondary dengue.")
+        notes.append(
+            "Because you had dengue before, a second infection can be more serious—monitor symptoms closely."
+            if lang == "EN"
+            else "Oleh kerana anda pernah menghidap denggi sebelum ini, jangkitan kedua boleh jadi lebih serius—pantau gejala dengan rapi."
+        )
+    elif ever_dengue == "Unknown":
+        fired_rules.append("H5b: Previous Dengue Infection = Not Sure -> Treat history as unconfirmed risk factor.")
+    if household_exp == "Yes":
+        fired_rules.append("H15a: Household Exposure (14d) = Yes -> Recent close dengue exposure.")
+    elif household_exp == "Unknown":
+        fired_rules.append("H15b: Household Exposure (14d) = Not Sure -> Exposure status uncertain; remain cautious.")
     if early_nausea and early_abdominal_pain:
         fired_rules.append("H5: Nausea + Abdominal Pain -> Flag for further assessment.")
-    if fever_days > 0 and max_temp_c >= 38.0:
+    if fever_bool and fever_days > 0 and max_temp_c >= 38.0:
         fired_rules.append("H6: Fever Days > 0 & High Temp recorded -> Include fever severity.")
     if headache_sev > 0 and muscle_pain > 0 and joint_pain > 0:
         fired_rules.append("H7: Headache + Muscle + Joint Pain recorded.")
@@ -716,10 +846,8 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
         fired_rules.append("H12: Rash + Vomiting -> Flag symptom combination.")
     if has_labs and platelet > 0 and wbc > 0:
         fired_rules.append("H13: Platelet & WBC provided -> Included in clinical assessment.")
-    if fever_days > 0 and fever_bool:
+    if fever_bool and fever_days > 0:
         fired_rules.append("H14: Active Fever Duration recorded.")
-    if household_exp:
-        fired_rules.append("H15: Household Exposure (14d) -> Relevant risk factor.")
     if stagnant_water == "Yes":
         fired_rules.append("H16: Stagnant Water -> Possible mosquito breeding site.")
     if fever_bool and rash_bool:
@@ -782,7 +910,7 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
         positive_indicators = sum([
             fever_bool, headache_bool, muscle_bool, joint_bool, retro_orbital >= 4,
             rash_bool, early_nausea, early_fatigue, early_appetite_loss,
-            household_exp, stagnant_water == "Yes",
+            household_exp == "Yes", stagnant_water == "Yes",
         ])
         if positive_indicators >= 3 or (fever_bool and (headache_bool or muscle_bool or retro_orbital >= 4)):
             color_class = "triage-yellow"
@@ -817,49 +945,42 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
     }
 
 
-# ==================== TOP CONTROL BAR (LANGUAGE + THEME) ====================
-st.markdown('<div class="toggle-bar">', unsafe_allow_html=True)
-bar1, bar2, bar3 = st.columns([2.2, 1.4, 1.4])
+# ==================== TOP CONTROL BAR (REAL FLAGS + THEME) ====================
+bar1, bar2, bar3 = st.columns([2.2, 1.8, 1.2])
 with bar1:
+    active_flag = GB_FLAG if lang == "EN" else MY_FLAG
+    active_text = "English" if lang == "EN" else "Bahasa Melayu"
+    mode_text = "Dark" if is_dark else "Light"
     st.markdown(
-        f"**{'Language & Theme' if lang == 'EN' else 'Bahasa & Tema'}:** "
-        f"{'🇬🇧 EN' if lang == 'EN' else '🇲🇾 BM'} · "
-        f"{'🌙 Dark' if is_dark else '☀️ Light'}"
+        f'<div class="flag-badge"><img src="{active_flag}" alt="flag"> {active_text} &nbsp;·&nbsp; {"🌙" if is_dark else "☀️"} {mode_text}</div>',
+        unsafe_allow_html=True,
     )
 with bar2:
     if lang == "EN":
-        if st.button("🇲🇾 Tukar ke Bahasa Melayu"):
+        if st.button(f"{t['switch_lang_btn']}"):
             st.session_state.lang = "MS"
             st.rerun()
     else:
-        if st.button("🇬🇧 Switch to English"):
+        if st.button(f"{t['switch_lang_btn']}"):
             st.session_state.lang = "EN"
             st.rerun()
 with bar3:
     if is_dark:
-        if st.button("☀️ Light Mode"):
+        if st.button(t["light_btn"]):
             st.session_state.theme = "light"
             st.rerun()
     else:
-        if st.button("🌙 Dark Mode"):
+        if st.button(t["dark_btn"]):
             st.session_state.theme = "dark"
             st.rerun()
-st.markdown("</div>", unsafe_allow_html=True)
 
 # Header
 st.markdown(
-    f"""
-    <div class="hospital-header">
-        <h1>{t['title']}</h1>
-        <p>{t['subtitle']}</p>
-    </div>
-    """,
+    f'<div class="hospital-header"><h1>{t["title"]}</h1><p>{t["subtitle"]}</p></div>',
     unsafe_allow_html=True,
 )
+st.markdown(f'<div class="notice-box">{t["notice_top"]}</div>', unsafe_allow_html=True)
 
-st.markdown(f"<div class='notice-box'>{t['notice_top']}</div>", unsafe_allow_html=True)
-
-# Progress
 progress_val = min(st.session_state.step, 4) / 4.0
 st.progress(progress_val)
 st.write(f"**{t['step_label'].format(step=min(st.session_state.step, 4))}**")
@@ -867,7 +988,7 @@ st.write(f"**{t['step_label'].format(step=min(st.session_state.step, 4))}**")
 
 # ==================== STEP 1: DEMOGRAPHICS & LOCATION ====================
 if st.session_state.step == 1:
-    st.markdown(f"<div class='step-card'><h3>{t['step1_title']}</h3><p>{t['step1_desc']}</p></div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="step-card"><h3>{t["step1_title"]}</h3><p>{t["step1_desc"]}</p></div>', unsafe_allow_html=True)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -906,22 +1027,22 @@ if st.session_state.step == 1:
     area_type = st.selectbox(
         t["area_type"],
         options=[None, 0, 1, 2],
-        format_func=lambda i: "-- Select --" if i is None and lang == "EN" else ("-- Pilih --" if i is None else t["area_opts"][i]),
+        format_func=lambda i: ("-- Select --" if lang == "EN" else "-- Pilih --") if i is None else t["area_opts"][i],
         index=0 if st.session_state.area_type is None else st.session_state.area_type + 1,
     )
 
     st.markdown("---")
     ever_dengue = st.radio(
         t["ever_dengue"],
-        options=[0, 1],
-        format_func=lambda i: t["yes_no"][i],
+        options=[0, 1, 2],
+        format_func=lambda i: t["yes_no_unk"][i],
         index=st.session_state.ever_dengue,
         horizontal=True,
     )
     household_exp = st.radio(
         t["household_exp"],
-        options=[0, 1],
-        format_func=lambda i: t["yes_no"][i],
+        options=[0, 1, 2],
+        format_func=lambda i: t["yes_no_unk"][i],
         index=st.session_state.household_exp,
         horizontal=True,
     )
@@ -933,12 +1054,11 @@ if st.session_state.step == 1:
         horizontal=True,
     )
 
-    # Save state
     st.session_state.age = age
     st.session_state.gender = gender
-    st.session_state.state = selected_state
-    st.session_state.city = selected_city
-    st.session_state.district = selected_district
+    st.session_state.state = selected_state if selected_state != t["select_state_ph"] else None
+    st.session_state.city = selected_city if selected_city != t["select_city_ph"] else None
+    st.session_state.district = selected_district if selected_district != t["select_district_ph"] else None
     st.session_state.area_type = area_type
     st.session_state.ever_dengue = ever_dengue
     st.session_state.household_exp = household_exp
@@ -973,14 +1093,13 @@ if st.session_state.step == 1:
 
 # ==================== STEP 2: FEVER & PAIN SYMPTOMS ====================
 elif st.session_state.step == 2:
-    st.markdown(f"<div class='step-card'><h3>{t['step2_title']}</h3><p>{t['step2_desc']}</p></div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="step-card"><h3>{t["step2_title"]}</h3><p>{t["step2_desc"]}</p></div>', unsafe_allow_html=True)
 
-    # Fever section (Conditional show/hide)
     fever_bool = st.checkbox(t["fever_bool"], value=st.session_state.fever_bool)
     if fever_bool:
         fc1, fc2 = st.columns(2)
         with fc1:
-            fever_days = st.number_input(t["fever_days"], min_value=0, max_value=30, value=st.session_state.fever_days)
+            fever_days = st.number_input(t["fever_days"], min_value=1, max_value=30, value=max(1, st.session_state.fever_days))
         with fc2:
             max_temperature_c = st.number_input(
                 t["max_temp"], min_value=35.0, max_value=45.0, step=0.1, value=float(st.session_state.max_temperature_c)
@@ -988,10 +1107,8 @@ elif st.session_state.step == 2:
     else:
         fever_days = 0
         max_temperature_c = 37.0
-        st.markdown(f"<div class='notice-box'>{t['fever_off_note']}</div>", unsafe_allow_html=True)
 
     st.markdown("---")
-    # Headache section (Conditional show/hide)
     headache_bool = st.checkbox(t["headache_bool"], value=st.session_state.headache_bool)
     if headache_bool:
         headache_severity = st.slider(t["headache_sev"], min_value=0, max_value=10, value=st.session_state.headache_severity)
@@ -1001,7 +1118,6 @@ elif st.session_state.step == 2:
         retro_orbital_pain = 0
 
     st.markdown("---")
-    # Muscle / Body pain section (Conditional show/hide)
     muscle_pain_bool = st.checkbox(t["muscle_bool"], value=st.session_state.muscle_pain_bool)
     if muscle_pain_bool:
         muscle_pain = st.slider(t["muscle_sev"], min_value=0, max_value=10, value=st.session_state.muscle_pain)
@@ -1011,7 +1127,7 @@ elif st.session_state.step == 2:
         joint_pain = 0
 
     st.session_state.fever_bool = fever_bool
-    st.session_state.fever_days = fever_days
+    st.session_state.fever_days = fever_days if fever_bool else 1
     st.session_state.max_temperature_c = max_temperature_c
     st.session_state.headache_bool = headache_bool
     st.session_state.headache_severity = headache_severity
@@ -1034,9 +1150,8 @@ elif st.session_state.step == 2:
 
 # ==================== STEP 3: OTHER SYMPTOMS & BLOOD TEST ====================
 elif st.session_state.step == 3:
-    st.markdown(f"<div class='step-card'><h3>{t['step3_title']}</h3><p>{t['step3_desc']}</p></div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="step-card"><h3>{t["step3_title"]}</h3><p>{t["step3_desc"]}</p></div>', unsafe_allow_html=True)
 
-    # Nausea & Vomiting grouped together
     st.markdown(f"#### {t['stomach_group']}")
     sc1, sc2 = st.columns(2)
     with sc1:
@@ -1067,32 +1182,32 @@ elif st.session_state.step == 3:
         early_diarrhea = st.radio(t["diarrhea"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_diarrhea, horizontal=True)
 
     st.markdown("---")
-    # Warning signs with clear explanations
     st.markdown(f"#### {t['warning_group']}")
     early_abdominal = st.radio(t["abdominal"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_abdominal, horizontal=True)
-    st.markdown(f"<div class='warn-explain'>{t['abdominal_help']}</div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="warn-explain">{t["abdominal_help"]}</div>', unsafe_allow_html=True)
 
     early_bleeding = st.radio(t["bleeding"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_bleeding, horizontal=True)
-    st.markdown(f"<div class='warn-explain'>{t['bleeding_help']}</div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="warn-explain">{t["bleeding_help"]}</div>', unsafe_allow_html=True)
 
     st.markdown("---")
-    # Rash section with visual example + clearly visible required choice
     st.markdown(f"#### {t['rash_group']}")
-    rc1, rc2 = st.columns([1.2, 1])
-    with rc1:
-        early_rash = st.radio(t["rash"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_rash, horizontal=True)
-        rash_noticed = st.radio(t["rash_noticed"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.rash_noticed, horizontal=True)
-    with rc2:
-        st.markdown("<div class='rash-card'>", unsafe_allow_html=True)
-        st.image(
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Dengue_rash.jpg/400px-Dengue_rash.jpg",
-            caption=t["rash_caption"],
-            use_container_width=True,
-        )
-        st.markdown("</div>", unsafe_allow_html=True)
+    early_rash = st.radio(t["rash"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_rash, horizontal=True)
+    rash_noticed = st.radio(t["rash_noticed"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.rash_noticed, horizontal=True)
+
+    # Toggle button to show/hide local dengue_rash_pic.png
+    btn_label = t["rash_btn_hide"] if st.session_state.show_rash_img else t["rash_btn_show"]
+    if st.button(btn_label, key="toggle_rash_btn"):
+        st.session_state.show_rash_img = not st.session_state.show_rash_img
+        st.rerun()
+
+    if st.session_state.show_rash_img:
+        rash_path = get_rash_image_path()
+        if rash_path:
+            st.image(rash_path, caption=t["rash_caption"], width=420)
+        else:
+            st.warning("Could not find `dengue_rash_pic.png`. Please make sure it is placed in the same folder as `app.py` and pushed to GitHub.")
 
     st.markdown("---")
-    # Optional Blood Test Section
     st.markdown(f"#### {t['lab_header']}")
     st.caption(t["lab_desc"])
     include_labs = st.checkbox(t["include_labs"], value=st.session_state.include_labs)
@@ -1111,7 +1226,6 @@ elif st.session_state.step == 3:
             t["hct"], options=[0, 1, 2], format_func=lambda i: t["hct_opts"][i], index=haematocrit_hct_idx
         )
 
-    # Save Step 3 state
     st.session_state.early_nausea = early_nausea
     st.session_state.vomiting_bool = vomiting_bool
     st.session_state.vomiting_per_day = vomiting_per_day
@@ -1172,10 +1286,11 @@ elif st.session_state.step == 4:
 
     payload = {
         "age": st.session_state.age,
-        "household_dengue_exposure_14d": yn_map[st.session_state.household_exp],
+        "ever_dengue": ynu_map[st.session_state.ever_dengue],
+        "household_dengue_exposure_14d": ynu_map[st.session_state.household_exp],
         "stagnant_water": ynu_map[st.session_state.stagnant_water],
         "fever_bool": st.session_state.fever_bool,
-        "fever_days": st.session_state.fever_days,
+        "fever_days": st.session_state.fever_days if st.session_state.fever_bool else 0,
         "max_temperature_c": st.session_state.max_temperature_c,
         "headache_bool": st.session_state.headache_bool,
         "headache_severity": st.session_state.headache_severity,
@@ -1202,13 +1317,11 @@ elif st.session_state.step == 4:
 
     # Triage Hero Card
     st.markdown(
-        f"""
-        <div class="{result['color_class']}">
-            <h2 style="margin-top:0; margin-bottom:8px;">{result['diagnosis']}</h2>
-            <p style="font-size:16px; font-weight:700; margin-bottom:8px;">🩺 {t['triage_label']}: {result['triage']}</p>
-            <p style="font-size:15px; margin-bottom:0;">{result['advice']}</p>
-        </div>
-        """,
+        f'<div class="{result["color_class"]}">'
+        f'<h2 style="margin-top:0; margin-bottom:8px;">{result["diagnosis"]}</h2>'
+        f'<p style="font-size:16px; font-weight:700; margin-bottom:8px;">🩺 {t["triage_label"]}: {result["triage"]}</p>'
+        f'<p style="font-size:15px; margin-bottom:0;">{result["advice"]}</p>'
+        f'</div>',
         unsafe_allow_html=True,
     )
 
@@ -1221,20 +1334,20 @@ elif st.session_state.step == 4:
     m1, m2, m3 = st.columns(3)
     with m1:
         st.markdown(
-            f"<div class='metric-card'><div class='metric-title'>👤 {'Age Group' if lang=='EN' else 'Kumpulan Umur'}</div>"
-            f"<div class='metric-val'>{classify_age_group(payload['age'], lang)}</div></div>",
+            f'<div class="metric-card"><div class="metric-title">👤 {"Age Group" if lang=="EN" else "Kumpulan Umur"}</div>'
+            f'<div class="metric-val">{classify_age_group(payload["age"], lang)}</div></div>',
             unsafe_allow_html=True,
         )
     with m2:
         st.markdown(
-            f"<div class='metric-card'><div class='metric-title'>🌡️ {'Fever Status' if lang=='EN' else 'Status Demam'}</div>"
-            f"<div class='metric-val'>{classify_fever_status(payload['max_temperature_c'], payload['fever_bool'], lang)}</div></div>",
+            f'<div class="metric-card"><div class="metric-title">🌡️ {"Fever Status" if lang=="EN" else "Status Demam"}</div>'
+            f'<div class="metric-val">{classify_fever_status(payload["max_temperature_c"], payload["fever_bool"], lang)}</div></div>',
             unsafe_allow_html=True,
         )
     with m3:
         st.markdown(
-            f"<div class='metric-card'><div class='metric-title'>📅 {'Fever Phase' if lang=='EN' else 'Fasa Demam'}</div>"
-            f"<div class='metric-val'>{classify_fever_phase(payload['fever_days'], lang)}</div></div>",
+            f'<div class="metric-card"><div class="metric-title">📅 {"Fever Phase" if lang=="EN" else "Fasa Demam"}</div>'
+            f'<div class="metric-val">{classify_fever_phase(payload["fever_days"], payload["fever_bool"], lang)}</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -1249,28 +1362,21 @@ elif st.session_state.step == 4:
     ])
     for name, addr, service in clinics:
         st.markdown(
-            f"""
-            <div class="clinic-card">
-                <div style="font-weight:700; font-size:15.5px;">🏥 {name}</div>
-                <div style="font-size:13.5px; opacity:0.85;">📍 {addr}</div>
-                <div style="font-size:13px; color:#0d9488; font-weight:600; margin-top:4px;">✅ {service}</div>
-            </div>
-            """,
+            f'<div class="clinic-card">'
+            f'<div style="font-weight:700; font-size:15.5px;">🏥 {name}</div>'
+            f'<div style="font-size:13.5px; opacity:0.85;">📍 {addr}</div>'
+            f'<div style="font-size:13px; color:#0d9488; font-weight:600; margin-top:4px;">✅ {service}</div>'
+            f'</div>',
             unsafe_allow_html=True,
         )
 
     maps_query = urllib.parse.quote(f"Klinik Kesihatan Hospital dengue {loc_str}")
     st.link_button(t["maps_btn"], f"https://www.google.com/maps/search/?api=1&query={maps_query}", use_container_width=True)
 
-    # Emergency Help Box for High Risk
+    # Emergency Help Box (NO stray </div> tag!)
     if result["is_high_risk"]:
         st.markdown(
-            f"""
-            <div class="help-box">
-                <h4 style="color:#d32f2f; margin-top:0;">{t['help_title']}</h4>
-                {t['help_body']}
-            </div>
-            """,
+            f'<div class="help-box"><h4>{t["help_title"]}</h4>{t["help_body"]}</div>',
             unsafe_allow_html=True,
         )
 
