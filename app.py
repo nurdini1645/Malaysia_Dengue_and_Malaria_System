@@ -5,7 +5,7 @@ import os
 
 # Page configuration
 st.set_page_config(
-    page_title="Dengue Health Checker | Pemeriksa Kesihatan Denggi",
+    page_title="Dengue & Malaria Health Checker | Pemeriksa Kesihatan Denggi & Malaria",
     page_icon="🏥",
     layout="centered",
 )
@@ -26,10 +26,12 @@ defaults = {
     "ever_dengue": None,
     "household_exp": None,
     "stagnant_water": None,
+    "forest_travel": None,
     # Step 2
     "fever_bool": False,
     "fever_days": 1,
     "max_temperature_c": 37.0,
+    "cyclic_fever": None,
     "headache_bool": False,
     "headache_severity": 0,
     "retro_orbital_pain": 0,
@@ -42,16 +44,19 @@ defaults = {
     "vomiting_per_day": 1,
     "early_fatigue": None,
     "early_appetite": None,
+    "early_sweating": None,
     "early_abdominal": None,
     "early_bleeding": None,
     "early_rash": None,
     "rash_noticed": None,
     "early_chills": None,
     "early_diarrhea": None,
+    "malaria_severe_signs": None,
     "include_labs": False,
     "platelet_count": 0,
     "wbc_count": 0,
     "haematocrit_hct_idx": 0,
+    "malaria_rdt_idx": 0,
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -112,7 +117,7 @@ html, body, .stApp, [class*="css"] {{
 .hospital-header h1, .hospital-header h1 span {{
     color: #ffffff !important;
     margin: 0 !important;
-    font-size: 28px !important;
+    font-size: 27px !important;
     font-weight: 800 !important;
     letter-spacing: -0.02em;
 }}
@@ -179,7 +184,7 @@ html, body, .stApp, [class*="css"] {{
     margin-bottom: 6px;
 }}
 .metric-val {{
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 700;
     color: {text_color} !important;
 }}
@@ -196,38 +201,42 @@ html, body, .stApp, [class*="css"] {{
     background-color: #fef2f2;
     border: 1px solid #fecaca;
     border-left: 7px solid #dc2626;
-    padding: 22px;
+    padding: 18px;
     border-radius: 14px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+    height: 100%;
 }}
-.triage-red h2, .triage-red p {{ color: #7f1d1d !important; }}
+.triage-red h3, .triage-red p {{ color: #7f1d1d !important; }}
 .triage-orange {{
     background-color: #fff7ed;
     border: 1px solid #fed7aa;
     border-left: 7px solid #ea580c;
-    padding: 22px;
+    padding: 18px;
     border-radius: 14px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+    height: 100%;
 }}
-.triage-orange h2, .triage-orange p {{ color: #7c2d12 !important; }}
+.triage-orange h3, .triage-orange p {{ color: #7c2d12 !important; }}
 .triage-yellow {{
     background-color: #fefce8;
     border: 1px solid #fef08a;
     border-left: 7px solid #ca8a04;
-    padding: 22px;
+    padding: 18px;
     border-radius: 14px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+    height: 100%;
 }}
-.triage-yellow h2, .triage-yellow p {{ color: #713f12 !important; }}
+.triage-yellow h3, .triage-yellow p {{ color: #713f12 !important; }}
 .triage-green {{
     background-color: #ecfdf5;
     border: 1px solid #a7f3d0;
     border-left: 7px solid #059669;
-    padding: 22px;
+    padding: 18px;
     border-radius: 14px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+    height: 100%;
 }}
-.triage-green h2, .triage-green p {{ color: #064e3b !important; }}
+.triage-green h3, .triage-green p {{ color: #064e3b !important; }}
 .help-box {{
     background-color: {help_bg};
     border: 2px solid #dc2626;
@@ -250,7 +259,6 @@ html, body, .stApp, [class*="css"] {{
     margin-bottom: 6px;
     font-size: 14.5px;
 }}
-/* Crisp Buttons with Guaranteed White Text */
 .stButton > button {{
     background-color: {btn_bg} !important;
     color: #ffffff !important;
@@ -293,7 +301,6 @@ html, body, .stApp, [class*="css"] {{
     unsafe_allow_html=True,
 )
 
-# Real flag image URLs (works reliably on Windows Chrome without showing "MY"/"GB" text)
 MY_FLAG = "https://flagcdn.com/w40/my.png"
 GB_FLAG = "https://flagcdn.com/w40/gb.png"
 
@@ -427,28 +434,28 @@ MALAYSIA_LOCATIONS = {
 
 CLINIC_DIRECTORY = {
     "W.P. Kuala Lumpur": [
-        ("Hospital Kuala Lumpur (HKL)", "Jalan Pahang, 50586 Kuala Lumpur", "24h Emergency & Trauma"),
-        ("Hospital Canselor Tuanku Muhriz (HCTM / HUKM)", "Cheras, 56000 Kuala Lumpur", "24h Emergency & Dengue Care"),
-        ("Klinik Kesihatan Cheras / Setapak / Jinjang", "Nearest KKM Clinic in your area", "Dengue Rapid Test (NS1) & FBC"),
+        ("Hospital Kuala Lumpur (HKL)", "Jalan Pahang, 50586 Kuala Lumpur", "24h Emergency, Dengue & Malaria"),
+        ("Hospital Canselor Tuanku Muhriz (HCTM / HUKM)", "Cheras, 56000 Kuala Lumpur", "24h Emergency & Infectious Disease"),
+        ("Klinik Kesihatan Cheras / Setapak / Jinjang", "Nearest KKM Clinic in your area", "Dengue NS1, FBC & Malaria BFMP"),
     ],
     "Selangor": [
         ("Hospital Shah Alam", "Seksyen 7, 40000 Shah Alam", "24h Emergency & Trauma"),
         ("Hospital Sungai Buloh", "Jalan Hospital, 47000 Sungai Buloh", "Infectious Disease Reference Centre"),
         ("Hospital Tengku Ampuan Rahimah (HTAR)", "Jalan Langat, 41200 Klang", "24h Emergency & Trauma"),
-        ("Pusat Perubatan Universiti Malaya (PPUM)", "Lembah Pantai / Petaling Jaya", "24h Emergency & Dengue Care"),
+        ("Pusat Perubatan Universiti Malaya (PPUM)", "Lembah Pantai / Petaling Jaya", "24h Emergency & Dengue/Malaria Care"),
         ("Hospital Serdang / Hospital Kajang / Hospital Selayang", "Nearest district hospital", "24h Emergency & Trauma"),
     ],
     "W.P. Putrajaya": [
         ("Hospital Putrajaya", "Presint 7, 62250 Putrajaya", "24h Emergency & Trauma"),
-        ("Klinik Kesihatan Presint 9 & Presint 18", "Putrajaya", "Dengue Rapid Test (NS1) & FBC"),
+        ("Klinik Kesihatan Presint 9 & Presint 18", "Putrajaya", "Dengue NS1, FBC & Malaria BFMP"),
     ],
     "W.P. Labuan": [
         ("Hospital Nukleus Labuan", "Jalan Tanjung Taras, Labuan", "24h Emergency & Trauma"),
-        ("Klinik Kesihatan Membedai", "Labuan", "Dengue Rapid Test (NS1) & FBC"),
+        ("Klinik Kesihatan Membedai", "Labuan", "Dengue NS1, FBC & Malaria BFMP"),
     ],
     "Johor": [
         ("Hospital Sultanah Aminah (HSA)", "Johor Bahru", "24h Emergency & Trauma"),
-        ("Hospital Sultan Ismail (HSI)", "Tebrau, Johor Bahru", "24h Emergency & Dengue Care"),
+        ("Hospital Sultan Ismail (HSI)", "Tebrau, Johor Bahru", "24h Emergency & Infectious Disease"),
         ("Hospital Sultanah Nora Ismail", "Batu Pahat", "24h Emergency & Trauma"),
         ("Hospital Pakar Sultanah Fatimah", "Muar", "24h Emergency & Trauma"),
     ],
@@ -485,28 +492,28 @@ CLINIC_DIRECTORY = {
     ],
     "Kelantan": [
         ("Hospital Raja Perempuan Zainab II (HRPZ II)", "Kota Bharu", "24h Emergency & Trauma"),
-        ("Hospital Pakar USM (HPUSM)", "Kubang Kerian", "24h Emergency & Dengue Care"),
+        ("Hospital Pakar USM (HPUSM)", "Kubang Kerian", "24h Emergency & Infectious Disease"),
     ],
     "Perlis": [
         ("Hospital Tuanku Fauziah (HTF)", "Kangar", "24h Emergency & Trauma"),
     ],
     "Sabah": [
-        ("Hospital Queen Elizabeth I & II", "Kota Kinabalu", "24h Emergency & Trauma"),
+        ("Hospital Queen Elizabeth I & II", "Kota Kinabalu", "24h Emergency & Infectious Disease"),
         ("Hospital Duchess of Kent", "Sandakan", "24h Emergency & Trauma"),
-        ("Hospital Tawau / Lahad Datu / Keningau", "Sabah", "24h Emergency & Trauma"),
+        ("Hospital Tawau / Lahad Datu / Keningau", "Sabah", "24h Emergency & Malaria Referral"),
     ],
     "Sarawak": [
-        ("Hospital Umum Sarawak (HUS)", "Kuching", "24h Emergency & Trauma"),
-        ("Hospital Miri / Hospital Sibu / Hospital Bintulu", "Sarawak", "24h Emergency & Trauma"),
+        ("Hospital Umum Sarawak (HUS)", "Kuching", "24h Emergency & Infectious Disease"),
+        ("Hospital Miri / Hospital Sibu / Hospital Bintulu", "Sarawak", "24h Emergency & Malaria Referral"),
     ],
 }
 
-# ==================== CLEAN BILINGUAL DICTIONARY (NO MIXED PARENTHETICALS) ====================
+# ==================== CLEAN BILINGUAL DICTIONARY ====================
 TEXT = {
     "EN": {
-        "title": "🏥 Dengue Health Checker",
-        "subtitle": "Quick & friendly self-check to spot dengue early and know when to see a doctor.",
-        "notice_top": "ℹ️ <b>Quick Tip:</b> Takes about 2 minutes. Please answer every section carefully so your result is accurate.",
+        "title": "🏥 Dengue & Malaria Health Checker",
+        "subtitle": "Quick & friendly self-check to spot dengue and malaria early and know when to see a doctor.",
+        "notice_top": "ℹ️ <b>Quick Tip:</b> Takes about 2 minutes. Answer every section carefully so both your Dengue and Malaria checks are accurate.",
         "step_label": "Step {step} of 4",
         "err_missing": "⚠️ Please complete these fields before continuing: {fields}",
         "switch_lang_btn": "Tukar ke Bahasa Melayu",
@@ -514,7 +521,7 @@ TEXT = {
         "dark_btn": "🌙 Dark Mode",
         # Step 1
         "step1_title": "👤 Step 1: About You & Your Area",
-        "step1_desc": "Basic info helps us check your risk and suggest nearby clinics.",
+        "step1_desc": "Basic info helps us check both dengue & malaria risks and suggest nearby clinics.",
         "age": "Age (years) — Enter 0 for babies under 1 year",
         "gender": "Gender",
         "gender_opts": ["Male", "Female"],
@@ -533,6 +540,7 @@ TEXT = {
         "ever_dengue": "Have you had dengue before?",
         "household_exp": "Anyone at home or next door had dengue in the last 14 days?",
         "stagnant_water": "Any stagnant water near your home (flower pots, drains, containers)?",
+        "forest_travel": "Visited or stayed in a forested / rural interior area in the last 30 days?",
         "yes_no": ["No", "Yes"],
         "yes_no_unk": ["No", "Yes", "Not Sure"],
         "next_step2": "Next: Fever & Pain ➡️",
@@ -542,6 +550,7 @@ TEXT = {
         "fever_bool": "🌡️ Do you have a fever or feel hot?",
         "fever_days": "How many days have you had a fever?",
         "max_temp": "Highest Body Temperature in °C (Normal: ~37.0°C | Fever: 38.0°C+)",
+        "cyclic_fever": "Does the fever come and go in cycles (chills → high fever → sweating)?",
         "headache_bool": "🤕 Do you have a headache?",
         "headache_sev": "How bad is your headache? (0 = No pain, 10 = Worst pain)",
         "retro_pain": "Pain behind your eyes, especially when moving them (0 = None, 10 = Very painful)",
@@ -557,16 +566,18 @@ TEXT = {
         "nausea": "Feeling sick / wanting to vomit (Nausea)",
         "vomit_bool": "Have you been vomiting?",
         "vomit_day": "How many times did you vomit in the last 24 hours?",
-        "general_group": "😫 General Feeling",
+        "general_group": "😫 General Feeling (Dengue & Malaria)",
         "fatigue": "Extreme tiredness or weakness (Fatigue)",
         "appetite": "Loss of appetite (Not wanting to eat or drink)",
         "chills": "Shivering or feeling cold (Chills)",
+        "sweating": "Excessive sweating or night sweats (Sweating)",
         "diarrhea": "Loose watery stools (Diarrhea)",
         "warning_group": "🚨 Important Warning Signs",
         "abdominal": "⚠️ Stomach or tummy pain",
         "abdominal_help": "<b>When to tick Yes:</b> Constant or worsening tummy ache, sharp pain (especially upper right side), or pain when your tummy is gently pressed—not just normal mild hunger pangs.",
         "bleeding": "⚠️ Any bleeding",
         "bleeding_help": "<b>When to tick Yes:</b> Bleeding gums when brushing teeth, sudden nosebleed, tiny flat red/purple spots under the skin, easy bruising, vomiting blood, or black/tarry stool.",
+        "malaria_severe": "⚠️ Severe Malaria signs (confusion, drowsiness, trouble breathing, yellowing eyes/skin, or dark urine)",
         "rash_group": "🔴 Skin Rash Check",
         "rash": "Skin rash or red patches",
         "rash_noticed": "Doctor or family noticed a dengue-like skin rash",
@@ -574,8 +585,8 @@ TEXT = {
         "rash_btn_hide": "🙈 Hide rash example picture",
         "rash_caption": "Example reference: Dengue rash often looks like flat red blotches or tiny red dots on the arms, chest, or legs.",
         "lab_header": "🧪 Blood Test Results (Optional)",
-        "lab_desc": "Only tick this if you already did a Full Blood Count (FBC) at a clinic.",
-        "include_labs": "I have my blood test (FBC) results to enter",
+        "lab_desc": "Only tick this if you already did a blood test (FBC / BFMP / RDT) at a clinic.",
+        "include_labs": "I have my blood test results to enter",
         "platelet": "Platelet Count (/uL) — Normal: 150,000 – 450,000",
         "wbc": "White Blood Cell / WBC (/uL) — Normal: 4,000 – 11,000",
         "hct": "Haematocrit (HCT) Blood Thickness Status",
@@ -584,27 +595,29 @@ TEXT = {
             "Slightly Thick / Moderate Rise (10% – 19% rise)",
             "⚠️ Very Thick Blood / Significant Leakage (≥20% rise)",
         ],
+        "malaria_rdt": "Malaria Blood Test (BFMP / RDT Result)",
+        "malaria_rdt_opts": ["Not Done / Unknown", "Negative", "⚠️ Positive"],
         "run_eval": "🩺 Check My Health Result",
         # Step 4
-        "step4_title": "📋 Your Dengue Health Result",
+        "step4_title": "📋 Your Dengue & Malaria Health Results",
         "triage_label": "What to do next",
         "warning_header": "⚠️ Warning Signs Found:",
-        "clinic_title": "🏥 Nearest Hospitals & Clinics for Dengue Check ({location})",
-        "clinic_sub": "Recommended facilities near your selected area. Always call ahead or walk into triage and say \"Suspected Dengue\".",
-        "maps_btn": "🗺️ Search Nearby Dengue Clinics on Google Maps",
+        "clinic_title": "🏥 Nearest Hospitals & Clinics ({location})",
+        "clinic_sub": "Recommended facilities near your selected area. Inform triage: \"Suspected Dengue / Malaria\".",
+        "maps_btn": "🗺️ Search Nearby Dengue & Malaria Clinics on Google Maps",
         "help_title": "🚑 Emergency Contacts (Malaysia)",
-        "help_body": "<ul><li><b>🚨 Emergency Ambulance (24h):</b> Call <b>999</b> right away for bleeding, severe tummy pain, constant vomiting, or drowsiness.</li><li><b>📞 KKM CPRC Dengue Hotline:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
+        "help_body": "<ul><li><b>🚨 Emergency Ambulance (24h):</b> Call <b>999</b> right away for bleeding, severe tummy pain, constant vomiting, confusion, or trouble breathing.</li><li><b>📞 KKM CPRC Hotline:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
         "summary_header": "📌 Blood Test Snapshot",
         "col_item": "Health Check Item",
         "col_status": "Your Status",
-        "rules_expander": "🔬 View Clinical Rules Matched ({count} rules)",
+        "rules_expander": "🔬 View All Clinical Rules Matched ({count} of 108 total rules fired)",
         "start_over": "🔄 Check Another Person / Start Over",
         "disclaimer": "⚕️ Medical Note: This tool provides educational guidance only and does not replace a doctor's examination or blood test.",
     },
     "MS": {
-        "title": "🏥 Pemeriksa Kesihatan Denggi",
-        "subtitle": "Semakan mudah & mesra untuk kenal pasti denggi awal dan tahu bila perlu ke doktor.",
-        "notice_top": "ℹ️ <b>Tip Ringkas:</b> Mengambil masa ~2 minit. Sila jawab setiap bahagian dengan lengkap untuk keputusan tepat.",
+        "title": "🏥 Pemeriksa Kesihatan Denggi & Malaria",
+        "subtitle": "Semakan mudah & mesra untuk kenal pasti denggi dan malaria awal serta tahu bila perlu ke doktor.",
+        "notice_top": "ℹ️ <b>Tip Ringkas:</b> Mengambil masa ~2 minit. Sila jawab setiap bahagian dengan lengkap untuk keputusan Denggi & Malaria yang tepat.",
         "step_label": "Langkah {step} daripada 4",
         "err_missing": "⚠️ Sila lengkapkan ruangan ini sebelum teruskan: {fields}",
         "switch_lang_btn": "Switch to English",
@@ -612,7 +625,7 @@ TEXT = {
         "dark_btn": "🌙 Mod Gelap",
         # Step 1
         "step1_title": "👤 Langkah 1: Maklumat Anda & Kawasan",
-        "step1_desc": "Maklumat asas membantu menilai risiko & cadangkan klinik terdekat.",
+        "step1_desc": "Maklumat asas membantu menilai risiko denggi & malaria serta cadangkan klinik terdekat.",
         "age": "Umur (tahun) — Masukkan 0 untuk bayi bawah 1 tahun",
         "gender": "Jantina",
         "gender_opts": ["Lelaki", "Perempuan"],
@@ -631,6 +644,7 @@ TEXT = {
         "ever_dengue": "Pernahkah anda menghidap denggi sebelum ini?",
         "household_exp": "Ada ahli rumah atau jiran kena denggi dalam 14 hari lepas?",
         "stagnant_water": "Ada air bertakung dekat rumah (pasu, longkang, bekas terbiar)?",
+        "forest_travel": "Ada melawat atau bermalam di kawasan hutan / pedalaman dalam 30 hari lepas?",
         "yes_no": ["Tidak", "Ya"],
         "yes_no_unk": ["Tidak", "Ya", "Tidak Pasti"],
         "next_step2": "Seterusnya: Demam & Sakit Badan ➡️",
@@ -640,6 +654,7 @@ TEXT = {
         "fever_bool": "🌡️ Adakah anda demam atau badan terasa panas?",
         "fever_days": "Sudah berapa hari demam?",
         "max_temp": "Suhu Badan Tertinggi dalam °C (Normal: ~37.0°C | Demam: 38.0°C+)",
+        "cyclic_fever": "Adakah demam datang secara berkitar (menggigil → panas tinggi → berpeluh)?",
         "headache_bool": "🤕 Adakah anda sakit kepala?",
         "headache_sev": "Tahap sakit kepala (0 = Tiada, 10 = Sangat sakit)",
         "retro_pain": "Sakit belakang biji mata bila menggerakkan mata (0 = Tiada, 10 = Sangat sakit)",
@@ -655,16 +670,18 @@ TEXT = {
         "nausea": "Rasa loya atau mual",
         "vomit_bool": "Adakah anda muntah-muntah?",
         "vomit_day": "Berapa kali anda muntah dalam 24 jam lepas?",
-        "general_group": "😫 Keadaan Umum",
+        "general_group": "😫 Keadaan Umum (Denggi & Malaria)",
         "fatigue": "Terlalu letih atau tidak bermaya",
         "appetite": "Hilang selera makan atau minum",
         "chills": "Menggigil atau rasa sejuk",
+        "sweating": "Berpeluh berlebihan atau peluh malam",
         "diarrhea": "Cirit-birit / najis cair",
         "warning_group": "🚨 Tanda Amaran Penting",
         "abdominal": "⚠️ Sakit perut atau memulas",
         "abdominal_help": "<b>Bila perlu tanda Ya:</b> Sakit perut berterusan atau makin teruk, sakit mencucuk (terutama bahagian kanan atas), atau sakit bila perut ditekan perlahan—bukan sekadar lapar biasa.",
         "bleeding": "⚠️ Sebarang pendarahan",
         "bleeding_help": "<b>Bila perlu tanda Ya:</b> Gusi berdarah masa gosok gigi, hidung berdarah tiba-tiba, bintik merah/ungu halus bawah kulit, mudah lebam, muntah darah, atau najis hitam pekat.",
+        "malaria_severe": "⚠️ Tanda Malaria teruk (keliru, mengantuk, sesak nafas, mata/kulit kekuningan, atau air kencing gelap)",
         "rash_group": "🔴 Pemeriksaan Ruam Kulit",
         "rash": "Ruam kulit atau tompok merah",
         "rash_noticed": "Doktor atau keluarga perasan ruam denggi pada kulit",
@@ -672,8 +689,8 @@ TEXT = {
         "rash_btn_hide": "🙈 Sembunyikan gambar contoh ruam",
         "rash_caption": "Rujukan contoh: Ruam denggi biasanya kelihatan seperti tompok merah rata atau bintik merah halus pada tangan, dada, atau kaki.",
         "lab_header": "🧪 Keputusan Ujian Darah (Pilihan)",
-        "lab_desc": "Tandakan jika anda sudah buat ujian darah (FBC) di klinik.",
-        "include_labs": "Saya ada keputusan ujian darah (FBC) untuk dimasukkan",
+        "lab_desc": "Tandakan jika anda sudah buat ujian darah (FBC / BFMP / RDT) di klinik.",
+        "include_labs": "Saya ada keputusan ujian darah untuk dimasukkan",
         "platelet": "Bacaan Platelet (/uL) — Normal: 150,000 – 450,000",
         "wbc": "Sel Darah Putih / WBC (/uL) — Normal: 4,000 – 11,000",
         "hct": "Status Kepekatan Darah / Haematocrit (HCT)",
@@ -682,20 +699,22 @@ TEXT = {
             "Sedikit Pekat / Peningkatan Sederhana (naik 10% – 19%)",
             "⚠️ Darah Sangat Pekat / Kebocoran Ketara (naik ≥20%)",
         ],
+        "malaria_rdt": "Ujian Darah Malaria (BFMP / RDT)",
+        "malaria_rdt_opts": ["Belum Buat / Tidak Tahu", "Negatif", "⚠️ Positif"],
         "run_eval": "🩺 Semak Keputusan Kesihatan Saya",
         # Step 4
-        "step4_title": "📋 Keputusan Saringan Denggi Anda",
+        "step4_title": "📋 Keputusan Saringan Denggi & Malaria Anda",
         "triage_label": "Langkah seterusnya",
         "warning_header": "⚠️ Tanda Amaran Dikesan:",
-        "clinic_title": "🏥 Hospital & Klinik Terdekat Untuk Pemeriksaan Denggi ({location})",
-        "clinic_sub": "Kemudahan disyorkan berhampiran kawasan anda. Maklumkan jururawat saringan: \"Disyaki Denggi\".",
-        "maps_btn": "🗺️ Cari Klinik Denggi Terdekat di Google Maps",
+        "clinic_title": "🏥 Hospital & Klinik Terdekat ({location})",
+        "clinic_sub": "Kemudahan disyorkan berhampiran kawasan anda. Maklumkan jururawat saringan: \"Disyaki Denggi / Malaria\".",
+        "maps_btn": "🗺️ Cari Klinik Denggi & Malaria Terdekat di Google Maps",
         "help_title": "🚑 Talian Kecemasan (Malaysia)",
-        "help_body": "<ul><li><b>🚨 Ambulans Kecemasan (24 Jam):</b> Hubungi <b>999</b> segera jika ada pendarahan, sakit perut teruk, muntah berterusan, atau mengantuk/lemah.</li><li><b>📞 Talian CPRC Denggi KKM:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
+        "help_body": "<ul><li><b>🚨 Ambulans Kecemasan (24 Jam):</b> Hubungi <b>999</b> segera jika ada pendarahan, sakit perut teruk, muntah berterusan, keliru, atau sesak nafas.</li><li><b>📞 Talian CPRC KKM:</b> <b>03-8881 0200 / 03-8881 0600</b></li></ul>",
         "summary_header": "📌 Ringkasan Ujian Darah Anda",
         "col_item": "Perkara Diperiksa",
         "col_status": "Status Anda",
-        "rules_expander": "🔬 Lihat Peraturan Klinikal Sepadan ({count} peraturan)",
+        "rules_expander": "🔬 Lihat Semua Peraturan Klinikal Sepadan ({count} daripada 108 peraturan aktif)",
         "start_over": "🔄 Semak Individu Lain / Mula Semula",
         "disclaimer": "⚕️ Nota Perubatan: Alat ini memberi panduan pendidikan sahaja dan tidak menggantikan pemeriksaan doktor atau ujian darah.",
     },
@@ -766,10 +785,30 @@ def classify_platelet(platelet: int, lang: str) -> str:
     else:
         return "Normal (>150,000)"
 
-# ==================== EVALUATION ENGINE ====================
-def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
+# ==================== 108-RULE DENGUE & MALARIA EVALUATION ENGINE ====================
+def evaluate_dengue_and_malaria(data: dict, lang: str) -> dict:
     fired_rules = []
     notes = []
+
+    age = data["age"]
+    area_type = data["area_type"]  # 0=Urban, 1=Semi-urban, 2=Rural
+    ever_dengue = data["ever_dengue"]
+    household_exp = data["household_dengue_exposure_14d"]
+    stagnant_water = data["stagnant_water"]
+    forest_travel = data["forest_travel"]
+
+    fever_bool = data["fever_bool"]
+    fever_days = data["fever_days"]
+    max_temp_c = data["max_temperature_c"]
+    cyclic_fever = data["cyclic_fever"] == "Yes"
+
+    headache_sev = data["headache_severity"]
+    headache_bool = data["headache_bool"] or (headache_sev >= 4)
+    retro_orbital = data["retro_orbital_pain"]
+    muscle_pain = data["muscle_pain"]
+    joint_pain = data["joint_pain"]
+    muscle_bool = data["muscle_pain_bool"] or (muscle_pain >= 1)
+    joint_bool = joint_pain >= 1
 
     early_nausea = data["early_nausea"] == "Yes"
     early_fatigue = data["early_fatigue"] == "Yes"
@@ -777,24 +816,12 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
     early_abdominal_pain = data["early_abdominal_pain"] == "Yes"
     early_bleeding = data["early_bleeding"] == "Yes"
     early_rash = data["early_rash"] == "Yes"
-    rash_bool = early_rash or (data["rash_noticed"] == "Yes")
-
-    ever_dengue = data["ever_dengue"]
-    household_exp = data["household_dengue_exposure_14d"]
-    stagnant_water = data["stagnant_water"]
-
-    fever_days = data["fever_days"]
-    max_temp_c = data["max_temperature_c"]
-    fever_bool = data["fever_bool"]
-
-    headache_sev = data["headache_severity"]
-    headache_bool = data["headache_bool"] or (headache_sev >= 4)
-
-    retro_orbital = data["retro_orbital_pain"]
-    muscle_pain = data["muscle_pain"]
-    joint_pain = data["joint_pain"]
-    muscle_bool = data["muscle_pain_bool"] or (muscle_pain >= 1)
-    joint_bool = joint_pain >= 1
+    rash_noticed = data["rash_noticed"] == "Yes"
+    rash_bool = early_rash or rash_noticed
+    early_chills = data["early_chills"] == "Yes"
+    early_sweating = data["early_sweating"] == "Yes"
+    early_diarrhea = data["early_diarrhea"] == "Yes"
+    malaria_severe = data["malaria_severe_signs"] == "Yes"
 
     vomiting_per_day = data["vomiting_per_day"]
     vomiting_bool = data["vomiting_bool"] and (vomiting_per_day > 0)
@@ -803,64 +830,263 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
     platelet = data["platelet_count"]
     wbc = data["wbc_count"]
     hct_idx = data["haematocrit_hct_idx"]
+    malaria_rdt_idx = data["malaria_rdt_idx"]  # 0=Unknown, 1=Neg, 2=Pos
 
-    # Rules including "Not Sure" handling for past dengue & household exposure
-    if early_nausea and early_fatigue and early_appetite_loss:
-        fired_rules.append("H1: Nausea + Fatigue + Appetite Loss -> Flag pattern for dengue assessment.")
-    if early_nausea and early_appetite_loss:
-        fired_rules.append("H2: Nausea + Appetite Loss -> Consider both symptoms.")
-    if early_nausea and early_fatigue:
-        fired_rules.append("H3: Nausea + Fatigue -> Identify combination.")
-    if household_exp == "Yes" and stagnant_water == "Yes":
-        fired_rules.append("H4: Household Dengue Exposure + Stagnant Water -> High environmental risk.")
-    elif household_exp == "Unknown" and stagnant_water == "Yes":
-        fired_rules.append("H4b: Unsure Household Exposure + Stagnant Water -> Moderate environmental caution.")
-    if ever_dengue == "Yes":
-        fired_rules.append("H5a: Previous Dengue Infection = Yes -> Higher risk of severe secondary dengue.")
+    # --- GROUP 1: AGE & VULNERABILITY (H1 - H6) ---
+    high_risk_age = age < 1 or age > 60
+    if age < 1:
+        fired_rules.append("H1: Age < 1 year -> Infant high-risk group.")
+    elif age <= 12:
+        fired_rules.append("H2: Age 1–12 years -> Child age group.")
+    elif age <= 60:
+        fired_rules.append("H3: Age 13–60 years -> Teen / Adult age group.")
+    else:
+        fired_rules.append("H4: Age > 60 years -> Senior high-risk group.")
+
+    if high_risk_age:
+        fired_rules.append("H5: High-risk age detected -> Closer medical supervision advised.")
         notes.append(
-            "Because you had dengue before, a second infection can be more serious—monitor symptoms closely."
+            "Babies under 1 year and seniors over 60 need closer doctor supervision."
             if lang == "EN"
-            else "Oleh kerana anda pernah menghidap denggi sebelum ini, jangkitan kedua boleh jadi lebih serius—pantau gejala dengan rapi."
+            else "Bayi bawah 1 tahun dan warga emas melebihi 60 tahun perlukan pemantauan doktor lebih rapi."
+        )
+    if age < 1 and fever_bool:
+        fired_rules.append("H6: Infant (<1 yr) with active fever -> Escalate to pediatric review.")
+
+    # --- GROUP 2: HISTORY, EXPOSURE & ENVIRONMENT (H7 - H24) ---
+    if ever_dengue == "Yes":
+        fired_rules.append("H7: Previous dengue = Yes -> Secondary dengue risk (higher severity).")
+        notes.append(
+            "Because you had dengue before, a second infection can be more serious—monitor closely."
+            if lang == "EN"
+            else "Oleh kerana anda pernah menghidap denggi, jangkitan kedua boleh jadi lebih serius—pantau rapi."
         )
     elif ever_dengue == "Unknown":
-        fired_rules.append("H5b: Previous Dengue Infection = Not Sure -> Treat history as unconfirmed risk factor.")
-    if household_exp == "Yes":
-        fired_rules.append("H15a: Household Exposure (14d) = Yes -> Recent close dengue exposure.")
-    elif household_exp == "Unknown":
-        fired_rules.append("H15b: Household Exposure (14d) = Not Sure -> Exposure status uncertain; remain cautious.")
-    if early_nausea and early_abdominal_pain:
-        fired_rules.append("H5: Nausea + Abdominal Pain -> Flag for further assessment.")
-    if fever_bool and fever_days > 0 and max_temp_c >= 38.0:
-        fired_rules.append("H6: Fever Days > 0 & High Temp recorded -> Include fever severity.")
-    if headache_sev > 0 and muscle_pain > 0 and joint_pain > 0:
-        fired_rules.append("H7: Headache + Muscle + Joint Pain recorded.")
-    if fever_bool and headache_bool and muscle_bool:
-        fired_rules.append("H8: Fever + Headache + Muscle Pain -> Classic dengue triad.")
-    if fever_bool and headache_bool:
-        fired_rules.append("H9: Fever + Headache -> Associated with dengue assessment.")
-    if fever_bool and muscle_bool:
-        fired_rules.append("H10: Fever + Muscle Pain -> Flag for clinical check.")
-    if headache_bool and muscle_bool:
-        fired_rules.append("H11: Headache + Muscle Pain -> Pain pattern identified.")
-    if rash_bool and vomiting_bool:
-        fired_rules.append("H12: Rash + Vomiting -> Flag symptom combination.")
-    if has_labs and platelet > 0 and wbc > 0:
-        fired_rules.append("H13: Platelet & WBC provided -> Included in clinical assessment.")
-    if fever_bool and fever_days > 0:
-        fired_rules.append("H14: Active Fever Duration recorded.")
-    if stagnant_water == "Yes":
-        fired_rules.append("H16: Stagnant Water -> Possible mosquito breeding site.")
-    if fever_bool and rash_bool:
-        fired_rules.append("H17: Fever + Rash combination.")
-    if fever_bool and vomiting_bool:
-        fired_rules.append("H18: Fever + Vomiting combination.")
-    if not fever_bool and not headache_bool:
-        fired_rules.append("H19: No Fever & No Headache recorded.")
-    if not rash_bool and not vomiting_bool:
-        fired_rules.append("H20: No Rash & No Vomiting recorded.")
+        fired_rules.append("H8: Previous dengue = Not Sure -> Unconfirmed history risk factor.")
+    else:
+        fired_rules.append("H9: Previous dengue = No -> No prior dengue recorded.")
 
-    # Warning signs
+    if household_exp == "Yes":
+        fired_rules.append("H10: Household dengue exposure (14d) = Yes -> Recent close contact.")
+    elif household_exp == "Unknown":
+        fired_rules.append("H11: Household dengue exposure (14d) = Not Sure -> Uncertain contact.")
+    else:
+        fired_rules.append("H12: Household dengue exposure (14d) = No -> No known close contact.")
+
+    if stagnant_water == "Yes":
+        fired_rules.append("H13: Stagnant water = Yes -> Aedes breeding hazard nearby.")
+    elif stagnant_water == "Unknown":
+        fired_rules.append("H14: Stagnant water = Not Sure -> Unverified environmental risk.")
+    else:
+        fired_rules.append("H15: Stagnant water = No -> No visible stagnant water.")
+
+    if household_exp == "Yes" and stagnant_water == "Yes":
+        fired_rules.append("H16: Household exposure + stagnant water -> High dengue environmental risk.")
+    if household_exp == "Unknown" and stagnant_water == "Yes":
+        fired_rules.append("H17: Unsure household exposure + stagnant water -> Moderate environmental caution.")
+    if household_exp == "Yes" and ever_dengue == "Yes":
+        fired_rules.append("H18: Close exposure + prior dengue -> Priority screening recommended.")
+    if area_type == 0 and stagnant_water == "Yes":
+        fired_rules.append("H19: Urban area + stagnant water -> High urban Aedes transmission risk.")
+    if area_type == 1 and household_exp == "Yes":
+        fired_rules.append("H20: Semi-urban area + household exposure -> Active neighbourhood cluster risk.")
+    if area_type == 2 and fever_bool:
+        fired_rules.append("H21: Rural area + fever -> Screen for both dengue and malaria.")
+    if forest_travel == "Yes":
+        fired_rules.append("H22: Forest/interior travel (30d) = Yes -> Elevated malaria exposure risk (incl. P. knowlesi).")
+    elif forest_travel == "Unknown":
+        fired_rules.append("H23: Forest/interior travel (30d) = Not Sure -> Uncertain malaria travel exposure.")
+    else:
+        fired_rules.append("H24: Forest/interior travel (30d) = No -> Low travel malaria risk.")
+
+    # --- GROUP 3: FEVER & TEMPERATURE PHASES (H25 - H38) ---
+    if not fever_bool:
+        fired_rules.append("H25: Fever = No -> Default temp 37.0°C, 0 days.")
+    else:
+        if max_temp_c < 38.0:
+            fired_rules.append("H26: Fever checked, temp < 38.0°C -> Low-grade / subjective fever.")
+        elif max_temp_c <= 38.9:
+            fired_rules.append("H27: Temp 38.0–38.9°C -> Moderate fever.")
+        else:
+            fired_rules.append("H28: Temp >= 39.0°C -> High fever.")
+        if max_temp_c >= 40.0:
+            fired_rules.append("H29: Temp >= 40.0°C -> Very high fever; risk of dehydration.")
+
+        if 1 <= fever_days <= 3:
+            fired_rules.append("H30: Fever Days 1–3 -> Early / Febrile phase (ideal for NS1 test).")
+        elif 4 <= fever_days <= 7:
+            fired_rules.append("H31: Fever Days 4–7 -> Critical watch phase (monitor warning signs).")
+        elif fever_days > 7:
+            fired_rules.append("H32: Fever > 7 days -> Prolonged / recovery phase.")
+
+        if fever_days > 0 and max_temp_c >= 38.0:
+            fired_rules.append("H33: Active fever duration + high temp -> Confirmed febrile illness.")
+        if fever_days >= 4 and early_fatigue:
+            fired_rules.append("H34: Critical phase (Day 4+) + fatigue -> Watch closely for leakage.")
+
+    if cyclic_fever:
+        fired_rules.append("H35: Cyclic fever pattern = Yes -> Classic malaria periodic fever clue.")
+    if not fever_bool and early_chills:
+        fired_rules.append("H36: No fever yet + chills -> Early fever may be developing.")
+    if fever_bool and early_chills:
+        fired_rules.append("H37: Fever + chills -> Acute infectious syndrome (dengue or malaria).")
+    if fever_bool and early_sweating:
+        fired_rules.append("H38: Fever + excessive sweating -> Strong malaria clue.")
+
+    # --- GROUP 4: PAIN & MUSCULOSKELETAL (H39 - H50) ---
+    if not data["headache_bool"]:
+        fired_rules.append("H39: Headache = No -> Severity 0.")
+    else:
+        if 1 <= headache_sev <= 3:
+            fired_rules.append("H40: Headache severity 1–3 -> Mild headache.")
+        elif 4 <= headache_sev <= 6:
+            fired_rules.append("H41: Headache severity 4–6 -> Moderate headache.")
+        elif headache_sev >= 7:
+            fired_rules.append("H42: Headache severity 7–10 -> Severe headache.")
+
+    if retro_orbital >= 4:
+        fired_rules.append("H43: Retro-orbital pain >= 4 -> Classic dengue behind-the-eye pain.")
+    if retro_orbital >= 7:
+        fired_rules.append("H44: Retro-orbital pain >= 7 -> Severe behind-the-eye pain.")
+
+    if not data["muscle_pain_bool"]:
+        fired_rules.append("H45: Muscle pain = No -> Severity 0.")
+    else:
+        if 1 <= muscle_pain <= 3:
+            fired_rules.append("H46: Muscle pain 1–3 -> Mild body ache.")
+        elif 4 <= muscle_pain <= 6:
+            fired_rules.append("H47: Muscle pain 4–6 -> Moderate muscle pain.")
+        elif muscle_pain >= 7:
+            fired_rules.append("H48: Muscle pain 7–10 -> Severe muscle pain (breakbone-like).")
+
+    if joint_pain >= 1:
+        fired_rules.append("H49: Joint pain >= 1 -> Arthralgia present.")
+    if headache_sev > 0 and muscle_pain > 0 and joint_pain > 0:
+        fired_rules.append("H50: Headache + muscle + joint pain -> Full dengue pain triad.")
+
+    # --- GROUP 5: DENGUE SYMPTOM COMBINATIONS (H51 - H65) ---
+    if fever_bool and headache_bool and muscle_bool:
+        fired_rules.append("H51: Fever + headache + muscle pain -> Classic dengue symptom triad.")
+    if fever_bool and headache_bool:
+        fired_rules.append("H52: Fever + headache -> Dengue assessment combination.")
+    if fever_bool and muscle_bool:
+        fired_rules.append("H53: Fever + muscle pain -> Dengue assessment combination.")
+    if fever_bool and joint_bool:
+        fired_rules.append("H54: Fever + joint pain -> Dengue assessment combination.")
+    if fever_bool and retro_orbital >= 4:
+        fired_rules.append("H55: Fever + retro-orbital pain -> Strong dengue indicator.")
+    if fever_bool and rash_bool:
+        fired_rules.append("H56: Fever + rash -> Classic dengue skin pattern.")
+    if fever_bool and vomiting_bool:
+        fired_rules.append("H57: Fever + vomiting -> Flag for dehydration & dengue review.")
+    if fever_bool and early_nausea:
+        fired_rules.append("H58: Fever + nausea -> Common early dengue pattern.")
+    if early_nausea and early_fatigue and early_appetite_loss:
+        fired_rules.append("H59: Nausea + fatigue + appetite loss -> Early dengue GI/energy trio.")
+    if early_nausea and early_appetite_loss:
+        fired_rules.append("H60: Nausea + appetite loss -> Reduced intake risk.")
+    if early_nausea and early_fatigue:
+        fired_rules.append("H61: Nausea + fatigue -> Combined early symptom pattern.")
+    if early_fatigue and early_appetite_loss:
+        fired_rules.append("H62: Fatigue + appetite loss -> Systemic viral symptom pair.")
+    if rash_bool and vomiting_bool:
+        fired_rules.append("H63: Rash + vomiting -> Notable dengue symptom combination.")
+    if early_diarrhea and vomiting_bool:
+        fired_rules.append("H64: Diarrhea + vomiting -> High fluid loss risk; use ORS.")
+    if not fever_bool and not headache_bool:
+        fired_rules.append("H65: No fever & no headache recorded.")
+
+    # --- GROUP 6: MALARIA SYMPTOM COMBINATIONS (CSV-ALIGNED: H66 - H80) ---
+    if fever_bool and early_chills and early_sweating:
+        fired_rules.append("H66 [Malaria]: Fever + chills + sweating -> Classic malaria paroxysm triad.")
+    if fever_bool and headache_bool and early_chills:
+        fired_rules.append("H67 [Malaria]: Fever + headache + chills -> Strong malaria screening pattern.")
+    if fever_bool and early_sweating and early_fatigue:
+        fired_rules.append("H68 [Malaria]: Fever + sweating + fatigue -> Systemic malaria pattern.")
+    if early_chills and early_sweating:
+        fired_rules.append("H69 [Malaria]: Chills + sweating -> Classic malaria hot/cold cycle pair.")
+    if fever_bool and early_sweating and (early_nausea or vomiting_bool):
+        fired_rules.append("H70 [Malaria]: Fever + sweating + nausea/vomiting -> GI malaria presentation.")
+    if fever_bool and early_diarrhea and early_chills:
+        fired_rules.append("H71 [Malaria]: Fever + diarrhea + chills -> Consider malaria differential.")
+    if fever_bool and muscle_bool and early_sweating:
+        fired_rules.append("H72 [Malaria]: Fever + muscle pain + sweating -> Common malaria cluster.")
+    if headache_bool and early_fatigue and early_chills:
+        fired_rules.append("H73 [Malaria]: Headache + fatigue + chills -> Viral/malarial pattern.")
+    if forest_travel == "Yes" and fever_bool:
+        fired_rules.append("H74 [Malaria]: Forest/rural travel + fever -> Request urgent BFMP/RDT.")
+    if forest_travel == "Yes" and early_chills and early_sweating:
+        fired_rules.append("H75 [Malaria]: Forest/rural travel + chills + sweating -> High malaria suspicion.")
+    if cyclic_fever and early_chills:
+        fired_rules.append("H76 [Malaria]: Cyclic fever + chills -> Periodic malaria pattern.")
+    if cyclic_fever and early_sweating:
+        fired_rules.append("H77 [Malaria]: Cyclic fever + sweating -> Periodic defervescence clue.")
+    if malaria_severe:
+        fired_rules.append("H78 [Malaria]: Severe malaria signs present -> Medical emergency (RED).")
+    if not early_chills and not early_sweating:
+        fired_rules.append("H79 [Malaria]: No chills & no sweating recorded.")
+    if not forest_travel == "Yes" and not cyclic_fever and not early_sweating:
+        fired_rules.append("H80 [Malaria]: Low malaria-specific risk profile.")
+
+    # --- GROUP 7: SKIN RASH, BLEEDING & WARNING SIGNS (H81 - H92) ---
+    if early_rash and rash_noticed:
+        fired_rules.append("H81: Skin rash confirmed by user + doctor/family.")
+    elif early_rash or rash_noticed:
+        fired_rules.append("H82: Dengue-like skin rash reported.")
+    else:
+        fired_rules.append("H83: No skin rash reported.")
+
+    if rash_bool and fever_days >= 4:
+        fired_rules.append("H84: Rash on Day 4+ -> Typical late/recovery dengue rash.")
+    if early_bleeding:
+        fired_rules.append("H85: Bleeding signs = Yes -> Severe dengue warning sign.")
+    if early_bleeding and fever_bool:
+        fired_rules.append("H86: Bleeding + active fever -> Urgent hospital evaluation.")
+    if early_bleeding and rash_bool:
+        fired_rules.append("H87: Bleeding + rash -> Possible petechiae / hemorrhagic signs.")
+
     persistent_vomiting = vomiting_bool and vomiting_per_day >= 3
+    if vomiting_bool and 1 <= vomiting_per_day <= 2:
+        fired_rules.append("H88: Mild vomiting (1–2x/24h).")
+    elif persistent_vomiting:
+        fired_rules.append("H89: Persistent vomiting (>=3x/24h) -> Dengue warning sign.")
+
+    if early_abdominal_pain:
+        fired_rules.append("H90: Abdominal/tummy pain = Yes -> Dengue warning sign.")
+    if early_abdominal_pain and early_nausea:
+        fired_rules.append("H91: Abdominal pain + nausea -> GI warning sign pair.")
+    if early_abdominal_pain and vomiting_bool:
+        fired_rules.append("H92: Abdominal pain + vomiting -> Plasma leakage / dehydration watch.")
+
+    # --- GROUP 8: BLOOD TESTS / LABS (H93 - H102) ---
+    if has_labs:
+        if platelet == 0:
+            fired_rules.append("H93: Platelet count not entered.")
+        elif platelet < 50000:
+            fired_rules.append("H94: Platelets < 50,000 -> Critical thrombocytopenia (RED).")
+        elif platelet <= 100000:
+            fired_rules.append("H95: Platelets 50,000–100,000 -> Low warning sign (ORANGE).")
+        elif platelet <= 150000:
+            fired_rules.append("H96: Platelets 100,001–150,000 -> Borderline low.")
+        else:
+            fired_rules.append("H97: Platelets > 150,000 -> Normal.")
+
+        if wbc > 0 and wbc < 4000:
+            fired_rules.append("H98: WBC < 4,000 -> Leukopenia (supports dengue diagnosis).")
+        elif wbc > 11000:
+            fired_rules.append("H99: WBC > 11,000 -> Elevated WBC.")
+
+        if hct_idx == 1:
+            fired_rules.append("H100: HCT rise 10–19% -> Monitor haemoconcentration closely.")
+        elif hct_idx == 2:
+            fired_rules.append("H101: HCT rise >= 20% -> Significant plasma leakage (RED).")
+
+        if malaria_rdt_idx == 2:
+            fired_rules.append("H102 [Malaria]: BFMP/RDT = Positive -> Confirmed malaria infection (RED).")
+        elif malaria_rdt_idx == 1:
+            fired_rules.append("H102b [Malaria]: BFMP/RDT = Negative -> Repeat test if fever persists.")
+
+    # --- DENGUE WARNING SIGNS & TRIAGE (H103 - H105) ---
     warning_signs = []
     if persistent_vomiting:
         warning_signs.append(f"Frequent Vomiting ({vomiting_per_day}x/day)" if lang == "EN" else f"Muntah Kerap ({vomiting_per_day}x/hari)")
@@ -868,79 +1094,89 @@ def evaluate_heuristics_and_triage(data: dict, lang: str) -> dict:
         warning_signs.append("Stomach / Tummy Pain" if lang == "EN" else "Sakit Perut")
     if early_bleeding:
         warning_signs.append("Bleeding Signs" if lang == "EN" else "Tanda Pendarahan")
+    if malaria_severe:
+        warning_signs.append("Severe Malaria Signs" if lang == "EN" else "Tanda Malaria Teruk")
     if has_labs and platelet > 0 and platelet <= 100000:
         warning_signs.append(f"Low Platelets ({platelet:,} /uL)" if lang == "EN" else f"Platelet Rendah ({platelet:,} /uL)")
     if has_labs and hct_idx == 2:
         warning_signs.append("Very Thick Blood (HCT ≥20%)" if lang == "EN" else "Darah Pekat (HCT ≥20%)")
+    if has_labs and malaria_rdt_idx == 2:
+        warning_signs.append("Malaria RDT/BFMP Positive" if lang == "EN" else "Ujian Malaria Positif")
 
-    high_risk_age = data["age"] < 1 or data["age"] > 60
-    if high_risk_age:
-        notes.append(
-            "Babies under 1 year and seniors over 60 need closer doctor supervision."
-            if lang == "EN"
-            else "Bayi bawah 1 tahun dan warga emas melebihi 60 tahun perlukan pemantauan doktor lebih rapi."
-        )
+    severe_dengue = early_bleeding or (has_labs and ((platelet > 0 and platelet < 50000) or hct_idx == 2))
+    dengue_warning_count = sum([
+        persistent_vomiting,
+        early_abdominal_pain,
+        early_bleeding,
+        has_labs and platelet > 0 and platelet <= 100000,
+        has_labs and hct_idx == 2,
+    ])
+    dengue_indicators = sum([
+        fever_bool, headache_bool, muscle_bool, joint_bool, retro_orbital >= 4,
+        rash_bool, early_nausea, early_fatigue, early_appetite_loss,
+        household_exp == "Yes", stagnant_water == "Yes",
+    ])
 
-    severe_lab_or_bleed = early_bleeding or (has_labs and ((platelet > 0 and platelet < 50000) or hct_idx == 2))
-    is_high_risk = False
-
-    if severe_lab_or_bleed:
-        is_high_risk = True
-        color_class = "triage-red"
-        if lang == "EN":
-            diagnosis = "🚨 HIGH RISK: Possible Severe Dengue"
-            triage = "Go to Hospital Emergency Department Now (Red/Yellow Zone)"
-            advice = "You have serious warning signs (bleeding, very low platelets, or very thick blood). Do NOT wait at home. Go to the nearest Hospital Emergency Department right away or call 999."
-        else:
-            diagnosis = "🚨 RISIKO TINGGI: Kemungkinan Denggi Teruk"
-            triage = "Segera ke Jabatan Kecemasan Hospital (Zon Merah/Kuning)"
-            advice = "Anda mempunyai tanda amaran serius. JANGAN tunggu di rumah. Terus ke Jabatan Kecemasan Hospital terdekat sekarang atau hubungi 999."
-    elif len(warning_signs) > 0 or high_risk_age:
-        is_high_risk = True
-        color_class = "triage-orange"
-        if lang == "EN":
-            diagnosis = "⚠️ MODERATE-HIGH RISK: Warning Signs Present"
-            triage = "See a Doctor Today at Hospital or Klinik Kesihatan"
-            advice = "Because of your warning signs or age group, a doctor should examine you today and monitor your blood count closely."
-        else:
-            diagnosis = "⚠️ RISIKO SEDERHANA-TINGGI: Ada Tanda Amaran"
-            triage = "Jumpa Doktor Hari Ini di Hospital / Klinik Kesihatan"
-            advice = "Disebabkan tanda amaran atau faktor umur, doktor perlu memeriksa anda hari ini dan memantau ujian darah anda secara berkala."
+    if severe_dengue:
+        dengue_color = "triage-red"
+        dengue_dx = "🚨 HIGH RISK: Severe Dengue" if lang == "EN" else "🚨 RISIKO TINGGI: Denggi Teruk"
+        dengue_triage = "Go to Hospital Emergency NOW / Call 999" if lang == "EN" else "Ke Jabatan Kecemasan SEGERA / Hubungi 999"
+        dengue_advice = "Serious warning signs detected. Do not wait at home." if lang == "EN" else "Tanda amaran serius dikesan. Jangan tunggu di rumah."
+        fired_rules.append("H103 [Dengue Triage]: RED -> Immediate emergency care.")
+    elif dengue_warning_count > 0 or high_risk_age:
+        dengue_color = "triage-orange"
+        dengue_dx = "⚠️ MODERATE-HIGH: Warning Signs" if lang == "EN" else "⚠️ SEDERHANA-TINGGI: Tanda Amaran"
+        dengue_triage = "See a Doctor Today at Hospital / Klinik Kesihatan" if lang == "EN" else "Jumpa Doktor Hari Ini di Hospital / Klinik Kesihatan"
+        dengue_advice = "Doctor examination and blood count monitoring needed today." if lang == "EN" else "Pemeriksaan doktor & ujian darah diperlukan hari ini."
+        fired_rules.append("H103 [Dengue Triage]: ORANGE -> Urgent clinic/hospital visit today.")
+    elif dengue_indicators >= 3 or (fever_bool and (headache_bool or muscle_bool or retro_orbital >= 4)):
+        dengue_color = "triage-yellow"
+        dengue_dx = "🟡 PROBABLE DENGUE" if lang == "EN" else "🟡 KEMUNGKINAN DENGGI"
+        dengue_triage = "Get Dengue Blood Test (NS1 / FBC) at Clinic" if lang == "EN" else "Buat Ujian Darah Denggi (NS1 / FBC) di Klinik"
+        dengue_advice = "Drink plenty of fluids/ORS, rest, and watch Days 4–7 closely." if lang == "EN" else "Minum banyak air/ORS, rehat, dan pantau Hari ke-4–7."
+        fired_rules.append("H104 [Dengue Triage]: YELLOW -> Probable dengue; clinic test advised.")
     else:
-        positive_indicators = sum([
-            fever_bool, headache_bool, muscle_bool, joint_bool, retro_orbital >= 4,
-            rash_bool, early_nausea, early_fatigue, early_appetite_loss,
-            household_exp == "Yes", stagnant_water == "Yes",
-        ])
-        if positive_indicators >= 3 or (fever_bool and (headache_bool or muscle_bool or retro_orbital >= 4)):
-            color_class = "triage-yellow"
-            if lang == "EN":
-                diagnosis = "🟡 PROBABLE DENGUE (No Danger Signs Yet)"
-                triage = "Visit Klinik Kesihatan / Clinic for a Dengue Blood Test"
-                advice = "Your symptoms look like typical dengue. Drink plenty of water/ORS, rest well, get tested at a clinic, and watch closely for danger signs—especially on Days 4 to 7."
-            else:
-                diagnosis = "🟡 KEMUNGKINAN DENGGI (Tiada Tanda Bahaya)"
-                triage = "Ke Klinik Kesihatan / Klinik untuk Ujian Darah Denggi"
-                advice = "Gejala anda menyerupai denggi biasa. Minum banyak air/ORS, rehat secukupnya, buat ujian darah di klinik, dan pantau tanda bahaya terutama pada Hari ke-4 hingga ke-7."
-        else:
-            color_class = "triage-green"
-            if lang == "EN":
-                diagnosis = "🟢 LOW DENGUE RISK"
-                triage = "Home Care, Rest & Fluids"
-                advice = "Your current symptoms show a low chance of dengue. Rest at home, stay hydrated, and see a doctor if a high fever or new symptoms appear."
-            else:
-                diagnosis = "🟢 RISIKO DENGGI RENDAH"
-                triage = "Penjagaan di Rumah, Rehat & Minum Air"
-                advice = "Gejala semasa menunjukkan risiko denggi rendah. Berehat di rumah, minum air secukupnya, dan jumpa doktor jika demam tinggi atau gejala baru muncul."
+        dengue_color = "triage-green"
+        dengue_dx = "🟢 LOW DENGUE RISK" if lang == "EN" else "🟢 RISIKO DENGGI RENDAH"
+        dengue_triage = "Home Care, Rest & Fluids" if lang == "EN" else "Penjagaan di Rumah, Rehat & Air"
+        dengue_advice = "Low dengue likelihood now. Monitor for new fever." if lang == "EN" else "Risiko denggi rendah buat masa ini. Pantau jika demam baru muncul."
+        fired_rules.append("H105 [Dengue Triage]: GREEN -> Low risk.")
+
+    # --- MALARIA TRIAGE (H106 - H108) ---
+    malaria_score = sum([
+        fever_bool, headache_bool, early_chills, early_sweating,
+        early_fatigue, early_nausea, vomiting_bool, muscle_bool, early_diarrhea,
+        cyclic_fever, forest_travel == "Yes",
+    ])
+    confirmed_or_severe_malaria = malaria_severe or (has_labs and malaria_rdt_idx == 2)
+
+    if confirmed_or_severe_malaria:
+        malaria_color = "triage-red"
+        malaria_dx = "🚨 HIGH RISK: Severe / Positive Malaria" if lang == "EN" else "🚨 RISIKO TINGGI: Malaria Teruk / Positif"
+        malaria_triage = "Go to Hospital Emergency NOW / Call 999" if lang == "EN" else "Ke Jabatan Kecemasan SEGERA / Hubungi 999"
+        malaria_advice = "Urgent anti-malarial treatment & hospital admission required." if lang == "EN" else "Rawatan anti-malaria segera & kemasukan wad diperlukan."
+        fired_rules.append("H106 [Malaria Triage]: RED -> Confirmed or severe malaria emergency.")
+    elif (fever_bool and early_chills and early_sweating) or (forest_travel == "Yes" and fever_bool) or malaria_score >= 5:
+        malaria_color = "triage-orange" if (forest_travel == "Yes" and fever_bool) else "triage-yellow"
+        malaria_dx = "⚠️ PROBABLE MALARIA" if lang == "EN" else "⚠️ KEMUNGKINAN MALARIA"
+        malaria_triage = "Request BFMP / RDT Blood Film Test Today" if lang == "EN" else "Minta Ujian Filem Darah BFMP / RDT Hari Ini"
+        malaria_advice = "Tell the triage nurse about your chills, sweating, or rural/forest travel." if lang == "EN" else "Maklumkan jururawat tentang menggigil, berpeluh atau perjalanan ke hutan/pedalaman."
+        fired_rules.append("H107 [Malaria Triage]: PROBABLE -> Urgent BFMP/RDT malaria testing.")
+    else:
+        malaria_color = "triage-green"
+        malaria_dx = "🟢 LOW MALARIA RISK" if lang == "EN" else "🟢 RISIKO MALARIA RENDAH"
+        malaria_triage = "Low Suspicion — Rest & Monitor" if lang == "EN" else "Risiko Rendah — Rehat & Pantau"
+        malaria_advice = "No classic malaria pattern detected right now." if lang == "EN" else "Tiada corak malaria klasik dikesan buat masa ini."
+        fired_rules.append("H108 [Malaria Triage]: GREEN -> Low risk.")
+
+    is_high_risk = (dengue_color in ("triage-red", "triage-orange")) or (malaria_color in ("triage-red", "triage-orange"))
 
     return {
-        "diagnosis": diagnosis,
-        "triage": triage,
-        "advice": advice,
+        "dengue": {"dx": dengue_dx, "triage": dengue_triage, "advice": dengue_advice, "color": dengue_color},
+        "malaria": {"dx": malaria_dx, "triage": malaria_triage, "advice": malaria_advice, "color": malaria_color},
         "warning_signs": warning_signs,
         "notes": notes,
         "fired_rules": fired_rules,
-        "color_class": color_class,
         "is_high_risk": is_high_risk,
     }
 
@@ -1003,7 +1239,6 @@ if st.session_state.step == 1:
         )
 
     st.markdown("---")
-    # Cascading State -> City -> District dropdowns
     state_list = [t["select_state_ph"]] + list(MALAYSIA_LOCATIONS.keys())
     prev_state = st.session_state.state if st.session_state.state in MALAYSIA_LOCATIONS else t["select_state_ph"]
     selected_state = st.selectbox(t["state"], state_list, index=state_list.index(prev_state))
@@ -1032,27 +1267,10 @@ if st.session_state.step == 1:
     )
 
     st.markdown("---")
-    ever_dengue = st.radio(
-        t["ever_dengue"],
-        options=[0, 1, 2],
-        format_func=lambda i: t["yes_no_unk"][i],
-        index=st.session_state.ever_dengue,
-        horizontal=True,
-    )
-    household_exp = st.radio(
-        t["household_exp"],
-        options=[0, 1, 2],
-        format_func=lambda i: t["yes_no_unk"][i],
-        index=st.session_state.household_exp,
-        horizontal=True,
-    )
-    stagnant_water = st.radio(
-        t["stagnant_water"],
-        options=[0, 1, 2],
-        format_func=lambda i: t["yes_no_unk"][i],
-        index=st.session_state.stagnant_water,
-        horizontal=True,
-    )
+    ever_dengue = st.radio(t["ever_dengue"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.ever_dengue, horizontal=True)
+    household_exp = st.radio(t["household_exp"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.household_exp, horizontal=True)
+    stagnant_water = st.radio(t["stagnant_water"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.stagnant_water, horizontal=True)
+    forest_travel = st.radio(t["forest_travel"], [0, 1, 2], format_func=lambda i: t["yes_no_unk"][i], index=st.session_state.forest_travel, horizontal=True)
 
     st.session_state.age = age
     st.session_state.gender = gender
@@ -1063,6 +1281,7 @@ if st.session_state.step == 1:
     st.session_state.ever_dengue = ever_dengue
     st.session_state.household_exp = household_exp
     st.session_state.stagnant_water = stagnant_water
+    st.session_state.forest_travel = forest_travel
 
     st.markdown("---")
     if st.button(t["next_step2"]):
@@ -1083,6 +1302,8 @@ if st.session_state.step == 1:
             missing.append(t["household_exp"])
         if stagnant_water is None:
             missing.append(t["stagnant_water"])
+        if forest_travel is None:
+            missing.append(t["forest_travel"])
 
         if missing:
             st.error(t["err_missing"].format(fields=", ".join(missing)))
@@ -1104,9 +1325,17 @@ elif st.session_state.step == 2:
             max_temperature_c = st.number_input(
                 t["max_temp"], min_value=35.0, max_value=45.0, step=0.1, value=float(st.session_state.max_temperature_c)
             )
+        cyclic_fever = st.radio(
+            t["cyclic_fever"],
+            options=[0, 1],
+            format_func=lambda i: t["yes_no"][i],
+            index=st.session_state.cyclic_fever,
+            horizontal=True,
+        )
     else:
         fever_days = 0
         max_temperature_c = 37.0
+        cyclic_fever = 0
 
     st.markdown("---")
     headache_bool = st.checkbox(t["headache_bool"], value=st.session_state.headache_bool)
@@ -1129,6 +1358,7 @@ elif st.session_state.step == 2:
     st.session_state.fever_bool = fever_bool
     st.session_state.fever_days = fever_days if fever_bool else 1
     st.session_state.max_temperature_c = max_temperature_c
+    st.session_state.cyclic_fever = cyclic_fever
     st.session_state.headache_bool = headache_bool
     st.session_state.headache_severity = headache_severity
     st.session_state.retro_orbital_pain = retro_orbital_pain
@@ -1144,8 +1374,11 @@ elif st.session_state.step == 2:
             st.rerun()
     with col2:
         if st.button(t["next_step3"]):
-            st.session_state.step = 3
-            st.rerun()
+            if fever_bool and cyclic_fever is None:
+                st.error(t["err_missing"].format(fields=t["cyclic_fever"]))
+            else:
+                st.session_state.step = 3
+                st.rerun()
 
 
 # ==================== STEP 3: OTHER SYMPTOMS & BLOOD TEST ====================
@@ -1155,19 +1388,11 @@ elif st.session_state.step == 3:
     st.markdown(f"#### {t['stomach_group']}")
     sc1, sc2 = st.columns(2)
     with sc1:
-        early_nausea = st.radio(
-            t["nausea"],
-            options=[0, 1],
-            format_func=lambda i: t["yes_no"][i],
-            index=st.session_state.early_nausea,
-            horizontal=True,
-        )
+        early_nausea = st.radio(t["nausea"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_nausea, horizontal=True)
     with sc2:
         vomiting_bool = st.checkbox(t["vomit_bool"], value=st.session_state.vomiting_bool)
         if vomiting_bool:
-            vomiting_per_day = st.number_input(
-                t["vomit_day"], min_value=1, max_value=30, value=max(1, st.session_state.vomiting_per_day)
-            )
+            vomiting_per_day = st.number_input(t["vomit_day"], min_value=1, max_value=30, value=max(1, st.session_state.vomiting_per_day))
         else:
             vomiting_per_day = 0
 
@@ -1177,9 +1402,10 @@ elif st.session_state.step == 3:
     with gc1:
         early_fatigue = st.radio(t["fatigue"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_fatigue, horizontal=True)
         early_chills = st.radio(t["chills"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_chills, horizontal=True)
+        early_diarrhea = st.radio(t["diarrhea"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_diarrhea, horizontal=True)
     with gc2:
         early_appetite = st.radio(t["appetite"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_appetite, horizontal=True)
-        early_diarrhea = st.radio(t["diarrhea"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_diarrhea, horizontal=True)
+        early_sweating = st.radio(t["sweating"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_sweating, horizontal=True)
 
     st.markdown("---")
     st.markdown(f"#### {t['warning_group']}")
@@ -1189,12 +1415,13 @@ elif st.session_state.step == 3:
     early_bleeding = st.radio(t["bleeding"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_bleeding, horizontal=True)
     st.markdown(f'<div class="warn-explain">{t["bleeding_help"]}</div>', unsafe_allow_html=True)
 
+    malaria_severe_signs = st.radio(t["malaria_severe"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.malaria_severe_signs, horizontal=True)
+
     st.markdown("---")
     st.markdown(f"#### {t['rash_group']}")
     early_rash = st.radio(t["rash"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.early_rash, horizontal=True)
     rash_noticed = st.radio(t["rash_noticed"], [0, 1], format_func=lambda i: t["yes_no"][i], index=st.session_state.rash_noticed, horizontal=True)
 
-    # Toggle button to show/hide local dengue_rash_pic.png
     btn_label = t["rash_btn_hide"] if st.session_state.show_rash_img else t["rash_btn_show"]
     if st.button(btn_label, key="toggle_rash_btn"):
         st.session_state.show_rash_img = not st.session_state.show_rash_img
@@ -1205,7 +1432,7 @@ elif st.session_state.step == 3:
         if rash_path:
             st.image(rash_path, caption=t["rash_caption"], width=420)
         else:
-            st.warning("Could not find `dengue_rash_pic.png`. Please make sure it is placed in the same folder as `app.py` and pushed to GitHub.")
+            st.warning("Could not find `dengue_rash_pic.png`. Place it in the same folder as `app.py` and push to GitHub.")
 
     st.markdown("---")
     st.markdown(f"#### {t['lab_header']}")
@@ -1215,6 +1442,7 @@ elif st.session_state.step == 3:
     platelet_count = st.session_state.platelet_count
     wbc_count = st.session_state.wbc_count
     haematocrit_hct_idx = st.session_state.haematocrit_hct_idx
+    malaria_rdt_idx = st.session_state.malaria_rdt_idx
 
     if include_labs:
         lc1, lc2 = st.columns(2)
@@ -1222,25 +1450,27 @@ elif st.session_state.step == 3:
             platelet_count = st.number_input(t["platelet"], min_value=0, max_value=1000000, step=5000, value=platelet_count)
         with lc2:
             wbc_count = st.number_input(t["wbc"], min_value=0, max_value=50000, step=500, value=wbc_count)
-        haematocrit_hct_idx = st.selectbox(
-            t["hct"], options=[0, 1, 2], format_func=lambda i: t["hct_opts"][i], index=haematocrit_hct_idx
-        )
+        haematocrit_hct_idx = st.selectbox(t["hct"], [0, 1, 2], format_func=lambda i: t["hct_opts"][i], index=haematocrit_hct_idx)
+        malaria_rdt_idx = st.selectbox(t["malaria_rdt"], [0, 1, 2], format_func=lambda i: t["malaria_rdt_opts"][i], index=malaria_rdt_idx)
 
     st.session_state.early_nausea = early_nausea
     st.session_state.vomiting_bool = vomiting_bool
     st.session_state.vomiting_per_day = vomiting_per_day
     st.session_state.early_fatigue = early_fatigue
     st.session_state.early_appetite = early_appetite
+    st.session_state.early_sweating = early_sweating
     st.session_state.early_chills = early_chills
     st.session_state.early_diarrhea = early_diarrhea
     st.session_state.early_abdominal = early_abdominal
     st.session_state.early_bleeding = early_bleeding
+    st.session_state.malaria_severe_signs = malaria_severe_signs
     st.session_state.early_rash = early_rash
     st.session_state.rash_noticed = rash_noticed
     st.session_state.include_labs = include_labs
     st.session_state.platelet_count = platelet_count
     st.session_state.wbc_count = wbc_count
     st.session_state.haematocrit_hct_idx = haematocrit_hct_idx
+    st.session_state.malaria_rdt_idx = malaria_rdt_idx
 
     st.markdown("---")
     col1, col2 = st.columns(2)
@@ -1257,6 +1487,8 @@ elif st.session_state.step == 3:
                 missing.append(t["fatigue"])
             if early_appetite is None:
                 missing.append(t["appetite"])
+            if early_sweating is None:
+                missing.append(t["sweating"])
             if early_chills is None:
                 missing.append(t["chills"])
             if early_diarrhea is None:
@@ -1265,6 +1497,8 @@ elif st.session_state.step == 3:
                 missing.append(t["abdominal"])
             if early_bleeding is None:
                 missing.append(t["bleeding"])
+            if malaria_severe_signs is None:
+                missing.append(t["malaria_severe"])
             if early_rash is None:
                 missing.append(t["rash"])
             if rash_noticed is None:
@@ -1277,7 +1511,7 @@ elif st.session_state.step == 3:
                 st.rerun()
 
 
-# ==================== STEP 4: VISUAL RESULTS & NEARBY CLINICS ====================
+# ==================== STEP 4: DUAL DENGUE & MALARIA RESULTS ====================
 elif st.session_state.step == 4:
     st.subheader(t["step4_title"])
 
@@ -1286,12 +1520,15 @@ elif st.session_state.step == 4:
 
     payload = {
         "age": st.session_state.age,
+        "area_type": st.session_state.area_type,
         "ever_dengue": ynu_map[st.session_state.ever_dengue],
         "household_dengue_exposure_14d": ynu_map[st.session_state.household_exp],
         "stagnant_water": ynu_map[st.session_state.stagnant_water],
+        "forest_travel": ynu_map[st.session_state.forest_travel],
         "fever_bool": st.session_state.fever_bool,
         "fever_days": st.session_state.fever_days if st.session_state.fever_bool else 0,
         "max_temperature_c": st.session_state.max_temperature_c,
+        "cyclic_fever": yn_map[st.session_state.cyclic_fever] if st.session_state.cyclic_fever is not None else "No",
         "headache_bool": st.session_state.headache_bool,
         "headache_severity": st.session_state.headache_severity,
         "retro_orbital_pain": st.session_state.retro_orbital_pain,
@@ -1301,8 +1538,12 @@ elif st.session_state.step == 4:
         "early_nausea": yn_map[st.session_state.early_nausea],
         "early_fatigue": yn_map[st.session_state.early_fatigue],
         "early_appetite_loss": yn_map[st.session_state.early_appetite],
+        "early_sweating": yn_map[st.session_state.early_sweating],
+        "early_chills": yn_map[st.session_state.early_chills],
+        "early_diarrhea": yn_map[st.session_state.early_diarrhea],
         "early_abdominal_pain": yn_map[st.session_state.early_abdominal],
         "early_bleeding": yn_map[st.session_state.early_bleeding],
+        "malaria_severe_signs": yn_map[st.session_state.malaria_severe_signs],
         "early_rash": yn_map[st.session_state.early_rash],
         "rash_noticed": yn_map[st.session_state.rash_noticed],
         "vomiting_bool": st.session_state.vomiting_bool,
@@ -1311,19 +1552,35 @@ elif st.session_state.step == 4:
         "platelet_count": st.session_state.platelet_count,
         "wbc_count": st.session_state.wbc_count,
         "haematocrit_hct_idx": st.session_state.haematocrit_hct_idx,
+        "malaria_rdt_idx": st.session_state.malaria_rdt_idx,
     }
 
-    result = evaluate_heuristics_and_triage(payload, lang)
+    result = evaluate_dengue_and_malaria(payload, lang)
 
-    # Triage Hero Card
-    st.markdown(
-        f'<div class="{result["color_class"]}">'
-        f'<h2 style="margin-top:0; margin-bottom:8px;">{result["diagnosis"]}</h2>'
-        f'<p style="font-size:16px; font-weight:700; margin-bottom:8px;">🩺 {t["triage_label"]}: {result["triage"]}</p>'
-        f'<p style="font-size:15px; margin-bottom:0;">{result["advice"]}</p>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    # Side-by-side Dengue & Malaria Triage Cards
+    r1, r2 = st.columns(2)
+    with r1:
+        d = result["dengue"]
+        st.markdown(
+            f'<div class="{d["color"]}">'
+            f'<p style="font-size:12px; font-weight:700; text-transform:uppercase; margin:0 0 4px 0;">🦟 Dengue</p>'
+            f'<h3 style="margin:0 0 8px 0;">{d["dx"]}</h3>'
+            f'<p style="font-size:14px; font-weight:700; margin:0 0 6px 0;">🩺 {d["triage"]}</p>'
+            f'<p style="font-size:13.5px; margin:0;">{d["advice"]}</p>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    with r2:
+        m = result["malaria"]
+        st.markdown(
+            f'<div class="{m["color"]}">'
+            f'<p style="font-size:12px; font-weight:700; text-transform:uppercase; margin:0 0 4px 0;">🦠 Malaria</p>'
+            f'<h3 style="margin:0 0 8px 0;">{m["dx"]}</h3>'
+            f'<p style="font-size:14px; font-weight:700; margin:0 0 6px 0;">🩺 {m["triage"]}</p>'
+            f'<p style="font-size:13.5px; margin:0;">{m["advice"]}</p>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
     if result["warning_signs"]:
         st.error(f"**{t['warning_header']}** " + " | ".join(result["warning_signs"]))
@@ -1351,14 +1608,14 @@ elif st.session_state.step == 4:
             unsafe_allow_html=True,
         )
 
-    # Nearby Hospitals & Clinics based on State, City & District
+    # Nearby Hospitals & Clinics
     loc_str = f"{st.session_state.district}, {st.session_state.city}, {st.session_state.state}"
     st.markdown(f"#### {t['clinic_title'].format(location=loc_str)}")
     st.caption(t["clinic_sub"])
 
     clinics = CLINIC_DIRECTORY.get(st.session_state.state, [
-        ("Nearest Hospital Emergency Department", loc_str, "24h Emergency & Trauma"),
-        ("Nearest Klinik Kesihatan (KKM)", loc_str, "Dengue Rapid Test (NS1) & FBC"),
+        ("Nearest Hospital Emergency Department", loc_str, "24h Emergency, Dengue & Malaria"),
+        ("Nearest Klinik Kesihatan (KKM)", loc_str, "Dengue NS1, FBC & Malaria BFMP"),
     ])
     for name, addr, service in clinics:
         st.markdown(
@@ -1370,26 +1627,27 @@ elif st.session_state.step == 4:
             unsafe_allow_html=True,
         )
 
-    maps_query = urllib.parse.quote(f"Klinik Kesihatan Hospital dengue {loc_str}")
+    maps_query = urllib.parse.quote(f"Klinik Kesihatan Hospital dengue malaria {loc_str}")
     st.link_button(t["maps_btn"], f"https://www.google.com/maps/search/?api=1&query={maps_query}", use_container_width=True)
 
-    # Emergency Help Box (NO stray </div> tag!)
     if result["is_high_risk"]:
         st.markdown(
             f'<div class="help-box"><h4>{t["help_title"]}</h4>{t["help_body"]}</div>',
             unsafe_allow_html=True,
         )
 
-    # Lab Summary Table (if entered)
+    # Blood Test Snapshot
     if payload["include_labs"]:
         lab_rows = [
             {t["col_item"]: "🩸 White Blood Cells (WBC)", t["col_status"]: classify_wbc(payload["wbc_count"], lang)},
             {t["col_item"]: "🩹 Platelet Count", t["col_status"]: classify_platelet(payload["platelet_count"], lang)},
             {t["col_item"]: "🧪 Blood Thickness (HCT)", t["col_status"]: t["hct_opts"][payload["haematocrit_hct_idx"]]},
+            {t["col_item"]: "🦠 Malaria Test (BFMP/RDT)", t["col_status"]: t["malaria_rdt_opts"][payload["malaria_rdt_idx"]]},
         ]
         st.markdown(f"#### {t['summary_header']}")
         st.dataframe(pd.DataFrame(lab_rows), use_container_width=True, hide_index=True)
 
+    # Show ALL matched rules with H count
     with st.expander(t["rules_expander"].format(count=len(result["fired_rules"]))):
         for r in result["fired_rules"]:
             st.write(f"- {r}")
